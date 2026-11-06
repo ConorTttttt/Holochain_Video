@@ -14,7 +14,7 @@ export type MediaSource = {
 type Metrics = ReturnType<PlaybackMetrics['snapshot']>;
 
 function durationLabel(value: number | undefined) {
-  if (!Number.isFinite(value) || value <= 0) return '—';
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return '—';
   const total = Math.floor(value);
   return String(Math.floor(total / 60)).padStart(2, '0') + ':' +
     String(total % 60).padStart(2, '0');
