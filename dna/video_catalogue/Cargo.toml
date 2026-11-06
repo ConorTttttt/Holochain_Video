@@ -1,0 +1,19 @@
+# Holochain 0.7-compatible WASM workspace, deliberately separate from JS
+# application and existing holochain-moq DNA.
+[workspace]
+resolver = "2"
+members = ["integrity", "coordinator"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+hdi = "=0.8.0"
+hdk = "=0.7.0"
+serde = { version = "1", features = ["derive"] }
+holochain_serialized_bytes = "0.0.57"
+
+[profile.release]
+opt-level = "z"
+lto = true

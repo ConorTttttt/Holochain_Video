@@ -158,3 +158,10 @@ h2 { letter-spacing: -.045em; }
 .ingest-receipt strong { color: #a8edce; }
 .ingest-receipt p { font-size: 12px; margin: 8px 0; color: #c9ddde; overflow-wrap: anywhere; }
 .ingest-receipt code { color: #a4e1ee; word-break: break-all; }
+
+.catalogue-lab .catalogue-record { border: 1px solid #31526a; background: #091a2a; border-radius: 10px; padding: 14px; margin: 12px 0; overflow-wrap: anywhere; }
+.catalogue-record strong { color: #c9e6fa; font-size: 13px; }
+.catalogue-record p { margin: 6px 0; color: #9eb2c8; font-size: 12px; }
+.catalogue-record code { color: #aedade; font-size: 10px; overflow-wrap: anywhere; }
+.catalogue-result { border: 1px solid #3c725f; background: #153a31; padding: 12px; margin: 13px 0; border-radius: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.catalogue-lab .studio-field input[type="password"] { font-family: monospace; }

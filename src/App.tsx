@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Player, type MediaSource } from './Player';
 import { LiveLab } from './LiveLab';
 import { CreatorStudio } from './CreatorStudio';
+import { CatalogueLab } from './CatalogueLab';
 import { createLocalSource, demoSource, parseRemoteSource } from './core/source';
 
 export function App() {
   const [source, setSource] = useState<MediaSource | null>(null);
-  const [view, setView] = useState<'vod' | 'live' | 'studio'>('vod');
+  const [view, setView] = useState<'vod' | 'live' | 'studio' | 'catalogue'>('vod');
   const [url, setUrl] = useState('');
   const [format, setFormat] = useState<'auto' | 'hls' | 'file'>('auto');
   const [message, setMessage] = useState('');
@@ -51,27 +52,30 @@ export function App() {
   return <div className="shell">
     <aside className="sidebar">
       <div className="logo"><span className="logo-symbol">H</span><span>Holochain<br/><strong>Video</strong></span></div>
-      <div className="sidebar-label">SPRINT 05</div>
+      <div className="sidebar-label">SPRINT 06</div>
       <button type="button" className={'sidebar-link ' + (view === 'vod' ? 'nav-current' : '')}
         onClick={() => setView('vod')} aria-pressed={view === 'vod'}>▶ &nbsp; On-demand HLS</button>
       <button type="button" className={'sidebar-link ' + (view === 'live' ? 'nav-current' : '')}
         onClick={() => setView('live')} aria-pressed={view === 'live'}>◉ &nbsp; MOQ live lab</button>
       <button type="button" className={'sidebar-link ' + (view === 'studio' ? 'nav-current' : '')}
         onClick={() => setView('studio')} aria-pressed={view === 'studio'}>▣ &nbsp; Creator Studio</button>
+      <button type="button" className={'sidebar-link ' + (view === 'catalogue' ? 'nav-current' : '')}
+        onClick={() => setView('catalogue')} aria-pressed={view === 'catalogue'}>✎ &nbsp; Catalogue proposals</button>
       <div className="sidebar-note">Sprint 4 adds local creator preparation and rights-aware drafts. VOD and MoQ live-video paths remain separate.</div>
       <div className="sidebar-bottom">WINDOWS + WEB<br/>VIDEO FIRST</div>
     </aside>
     <main className="content">
       <header className="topbar"><div><span className="eyebrow">Development workspace</span>
-          <h1>{view === 'live' ? 'MoQ live video laboratory' : view === 'studio' ? 'Creator Studio' : 'Video playback laboratory'}</h1></div>
-        <span className="chip">Sprint 5 · Resumable creator uploads</span>
+          <h1>{view === 'live' ? 'MoQ live video laboratory' : view === 'studio' ? 'Creator Studio' : view === 'catalogue' ? 'Signed catalogue proposals' : 'Video playback laboratory'}</h1></div>
+        <span className="chip">Sprint 6 · Holochain catalogue</span>
       </header>
       <nav className="mobile-sections" aria-label="Development sections">
         <button type="button" aria-pressed={view === 'vod'} onClick={() => setView('vod')}>On-demand</button>
         <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>MOQ live</button>
         <button type="button" aria-pressed={view === 'studio'} onClick={() => setView('studio')}>Creator Studio</button>
+        <button type="button" aria-pressed={view === 'catalogue'} onClick={() => setView('catalogue')}>Catalogue proposals</button>
       </nav>
-      {view === 'live' ? <LiveLab /> : view === 'studio' ? <CreatorStudio /> : <>
+      {view === 'live' ? <LiveLab /> : view === 'studio' ? <CreatorStudio /> : view === 'catalogue' ? <CatalogueLab /> : <>
       <section className="welcome">
         <div>
           <span className="eyebrow accent">VIDEO PLATFORM FOUNDATION</span>
@@ -120,7 +124,7 @@ export function App() {
         </aside>
       </div>
       </>}
-      <footer className="site-footer">Holochain Video · HLS VOD + local MoQ live-video lab + unpublished Creator Studio · No music application modifications</footer>
+      <footer className="site-footer">Holochain Video · HLS VOD · MoQ live lab · local Creator Studio · unreviewed Holochain catalogue proposals</footer>
     </main>
   </div>;
 }

@@ -10,9 +10,14 @@ Video-first project exploring a shared browser/Electron player, adaptive HLS on-
 | 2 | VOD packaging, local resume and retry | [PR #2](https://github.com/ConorTttttt/Holochain_Video/pull/2) |
 | 3 | Local MoQ/QUIC browser service and AV1 WebCodecs live-video lab | [PR #3](https://github.com/ConorTttttt/Holochain_Video/pull/3) |
 | 4 | Creator Studio and local FFmpeg preparation pipeline | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
-| **5** | **Local tus resumable creator uploads and quarantine receipts** | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
+| 5 | Local tus resumable creator uploads and quarantine receipts | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
+| **6** | **Holochain agent-authored unreviewed video catalogue proposals** | [PR #6](https://github.com/ConorTttttt/Holochain_Video/pull/6) |
 
 The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
+
+## Sprint 6 — Holochain-signed catalogue proposals
+
+A separate Holochain 0.7 DNA provides agent-authored proposal records. Proposals are unreviewed public metadata, NOT approved or playable media. See [SPRINT-06.md](SPRINT-06.md) for hApp build/install/auth instructions. The Creator Studio now exports the upload receipt JSON that the Catalogue proposals tab can import. This requires a real installed Holochain conductor/app and an app-scoped auth token; no fake signature is generated offline.
 
 ## Sprint 5 — local resumable creator uploads
 
