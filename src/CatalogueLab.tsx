@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { encodeHashToBase64 } from '@holochain/client';
 import { buildCatalogueProposalInput, verifyQuarantineReceipt } from './core/catalogue-proposal';
 import { catalogueZomeCall, closeVideoCatalogue, connectVideoCatalogue } from './core/catalogue-connection';
+import { parseCatalogueAuthFile } from './core/catalogue-auth';
 
 type Receipt = {
   schema: string; id: string; title: string; creator: string; sha256: string;
@@ -23,6 +24,8 @@ export function CatalogueLab() {
   const [token, setToken] = useState('');
   const [connection, setConnection] = useState<LiveConnection | null>(null);
   const connected = useRef<LiveConnection | null>(null);
+  const localAuth = useRef<ReturnType<typeof parseCatalogueAuthFile> | null>(null);
+  const [authFileName, setAuthFileName] = useState('');
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [description, setDescription] = useState('');
   const [publicConsent, setPublicConsent] = useState(false);
@@ -42,10 +45,11 @@ export function CatalogueLab() {
     if (busy || connected.current) return;
     setBusy(true); setError(''); setStatus('Connecting to local Holochain conductor…');
     try {
-      const conn = await connectVideoCatalogue({port, token});
+      const conn = await connectVideoCatalogue({port, token, authBundle: localAuth.current});
       connected.current = conn;
       setConnection(conn);
-      setToken(''); // do not retain the app auth token in component state
+      setToken(''); // do not retain app auth token in component state
+      localAuth.current=null;
       setStatus('Connected as ' + conn.agentB64);
       await refresh(conn);
     } catch (e) {
@@ -73,6 +77,21 @@ export function CatalogueLab() {
       if (conn !== connected.current) return;
       setRecords(Array.isArray(result) ? result as ProposalItem[] : []);
     } catch(e) { setError('Unable to read agent proposals: ' + String(e instanceof Error ? e.message : e)); }
+  }
+
+  async function importLocalAuth(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 16 * 1024) throw new Error('Authentication file too large.');
+      const bundle=parseCatalogueAuthFile(JSON.parse(await file.text()));
+      localAuth.current=bundle;
+      setPort(String(bundle.port));setToken(bundle.token);
+      setAuthFileName(file.name);
+      setError('');setStatus('Private local signing grant loaded in page memory; connect to use it.');
+    } catch (e) {
+      localAuth.current=null;setAuthFileName('');
+      setError('Invalid local auth file: '+String(e instanceof Error?e.message:e));
+    }
   }
 
   async function importReceipt(file?: File) {
@@ -117,7 +136,12 @@ export function CatalogueLab() {
       <div className="studio-panel">
         <h3>1. Connect to an installed Holochain hApp</h3>
         <p className="subtle">Run a real Holochain 0.7 conductor, install the video_catalogue hApp and authorise an App API token for this app.
-          No Admin API or personal signing keys are accessed by this page.</p>
+          The optional local credentials file is sensitive and stays in browser memory; never upload it to any online service. The browser never accesses the conductor Admin API.</p>
+        <label className="studio-field">Import local dev authentication file (recommended)
+          <input type="file" accept=".json,application/json" aria-label="Import local catalogue authentication file"
+            disabled={!!connection} onChange={e=>{void importLocalAuth(e.target.files?.[0]);e.target.value='';}}/>
+          <span className="subtle">{authFileName || 'Create with npm run catalogue:setup. Contains secret signing grant; never share.'}</span>
+        </label>
         <label className="studio-field">Local App API port
           <input type="number" min="1024" max="65535" aria-label="App API port"
             value={port} onChange={e=>setPort(e.target.value)} disabled={!!connection}/>

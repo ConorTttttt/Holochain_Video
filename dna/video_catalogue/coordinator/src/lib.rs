@@ -19,7 +19,7 @@ pub struct SubmitVideoProposalInput {
     pub offer_intent: String,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct ProposalResult {
     pub action_hash: ActionHash,
     pub proposal: VideoProposal,

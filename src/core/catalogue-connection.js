@@ -2,6 +2,7 @@
 // browser. Connection is opt-in; token is supplied by user per session and
 // never saved. The conductor performs normal zome-call signing.
 import { AppWebsocket, CellType, encodeHashToBase64 } from '@holochain/client';
+import { installLocalSigningGrant } from './catalogue-auth.js';
 
 export function parseLocalConductorPort(port) {
   const num = Number(port);
@@ -23,7 +24,10 @@ export function selectVideoCatalogueCell(appInfo) {
   return { cell_id: provisioned.value.cell_id, agent: appInfo.agent_pub_key };
 }
 
-export async function connectVideoCatalogue({ port, token, connect = AppWebsocket.connect }) {
+export async function connectVideoCatalogue({
+  port, token, authBundle = null, connect = AppWebsocket.connect,
+  installGrant = installLocalSigningGrant
+}) {
   const safePort = parseLocalConductorPort(port);
   if (typeof token !== 'string' || token.trim().length < 8 ||
       token.length > 8192 || /[\r\n]/.test(token)) throw new Error('Provide a valid app-scoped Holochain authentication token.');
@@ -35,6 +39,7 @@ export async function connectVideoCatalogue({ port, token, connect = AppWebsocke
   try {
     const info = await ws.appInfo();
     const { cell_id, agent } = selectVideoCatalogueCell(info);
+    if (authBundle) installGrant(authBundle, cell_id);
     return {
       app: ws,
       appId: String(info.installed_app_id),

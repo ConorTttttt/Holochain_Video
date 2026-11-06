@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLocalConductorPort, selectVideoCatalogueCell,
   connectVideoCatalogue, catalogueZomeCall } from '../src/core/catalogue-connection.js';
-import { CellType } from '@holochain/client';
+import { CellType, fakeAgentPubKey, fakeDnaHash } from '@holochain/client';
 
-const agent = new Uint8Array(39).fill(12);
+const agent = fakeAgentPubKey(12);
 const info = {
   installed_app_id:'video_catalogue',
   agent_pub_key:agent,
   cell_info:{ video_catalogue:[
-    {type: CellType.Provisioned, value:{cell_id:[new Uint8Array(39).fill(23), agent]}}
+    {type: CellType.Provisioned, value:{cell_id:[fakeDnaHash(23), agent]}}
   ]}
 };
 test('rejects remote app addresses, invalid ports, wrong hApp role', () => {

@@ -13,3 +13,4 @@ creator-uploads/
 dna/video_catalogue/target/
 dna/video_catalogue/workdir/*.dna
 dna/video_catalogue/workdir/*.happ
+.local-catalogue-auth*.json

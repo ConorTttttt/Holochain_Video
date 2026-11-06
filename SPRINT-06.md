@@ -89,3 +89,20 @@ For ordinary browser UI without an upload service, use `npm run dev`. You can st
 ## Next milestone (not started)
 
 Trusted rights-review authorities, reviewed asset manifests and enforceable publication workflow. The design must define an auditable review decision entry signed by an authorised reviewer, verified media packaging and a rights-consistent public media origin. A video must never advance from quarantined metadata to publicly playable based on creator self-assertion alone.
+
+## Developer-only Holochain app/setup helper (added)
+
+Instead of manually creating a cell, App API, token and signing grant, an operator can **explicitly** run the local Admin API setup helper from their own terminal, after compiling/packing the hApp and starting an authorised local Holochain conductor:
+
+```bash
+npm run catalogue:setup -- \\
+  --admin 65000 --app 65001 \\
+  --happ dna/video_catalogue/workdir/video_catalogue.happ \\
+  --output .local-catalogue-auth.json
+```
+
+The CLI installs a new `video_catalogue` hApp/agent, enables it, authorises Holochain client zome-call signing for that cell, attaches a loopback App API and issues an app-scoped token. It **does not** run in the browser. The output file contains **sensitive token and signing key material**, is created mode 0600, cannot overwrite an existing file and is gitignored. Keep it private and delete it when done testing. The local Admin API itself must allow origin `http://127.0.0.1:5173` for this local setup command.
+
+In the Catalogue proposals tab select **Import local catalogue authentication file**, choose that JSON, then connect. The browser checks that the granted cell matches the app's provisioned cell before enabling the signing credentials for this tab. No secrets are sent to GitHub, Notion, the upload server or the Holochain DHT. The browser's temporary signing credentials remain in process memory until the page is closed; closing the tab clears that process memory, while revoking the grant in the conductor is a separate administrative operation.
+
+**This helper has not been tested against a real conductor yet.** Installation, `AdminWebsocket.authorizeSigningCredentials`, hApp role compatibility and browser signing must all pass manual integration before the PR can be considered ready. A token or key file is not a backup of the agent's source chain or keystore.
