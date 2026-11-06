@@ -32,7 +32,7 @@ export function App() {
     // them into the JS heap or exposing Electron filesystem privileges.
     const blobUrl = URL.createObjectURL(file);
     const next = createLocalSource(blobUrl, file.name);
-    select(next);
+    select(next as MediaSource);
     ownedBlobRef.current = blobUrl;
   }
 
