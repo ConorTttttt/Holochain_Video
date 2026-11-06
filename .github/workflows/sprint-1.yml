@@ -1,0 +1,28 @@
+name: Sprint 1 checks
+on:
+  push:
+    branches: [main, 'sprint-1/**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  web-and-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Unit tests
+        run: npm run test
+      - name: Generate synthetic MP4 and HLS
+        run: npm run fixtures
+      - name: Verify HLS fixture manifest
+        run: npm run test:fixtures
+      - name: TypeScript and production build
+        run: npm run build
