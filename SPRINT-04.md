@@ -21,7 +21,7 @@ Build a **local-only**, rights-aware preparation workflow for independent creato
 
 From your existing Holochain Video checkout:
 
-\`\`\`bash
+```bash
 git fetch origin sprint-4/creator-studio:refs/remotes/origin/sprint-4/creator-studio
 git switch --track -c sprint-4/creator-studio origin/sprint-4/creator-studio
 npm install
@@ -30,7 +30,7 @@ npm run test
 npm run test:creator
 npm run build
 npm run dev
-\`\`\`
+```
 
 Open http://127.0.0.1:5173. Choose **Creator Studio** in the sidebar (or mobile nav). Select a locally owned video, enter title/creator/rights, and choose **Download creator draft JSON**. This saves the *metadata only* to your browser's downloads; the file remains on your computer.
 
@@ -38,18 +38,18 @@ Open http://127.0.0.1:5173. Choose **Creator Studio** in the sidebar (or mobile 
 
 Replace example paths with your own:
 
-\`\`\`bash
+```bash
 npm run creator:prepare -- \
   --input "/path/to/your-video.mp4" \
   --draft "$HOME/Downloads/holochain-video-creator-draft.json" \
   --output "creator-packages/my-video"
-\`\`\`
+```
 
-Optionally append \`--captions /path/to/captions.vtt\` to copy a valid WebVTT track into the package.
+Optionally append `--captions /path/to/captions.vtt` to copy a valid WebVTT track into the package.
 
 Expected output:
 
-\`\`\`text
+```text
 creator-packages/my-video/
   catalogue-draft.json      # unpublished, unverified rights statement
   poster.jpg                # FFmpeg-generated image
@@ -60,16 +60,16 @@ creator-packages/my-video/
     rendition_*.m4s
     init_*.mp4
     package-metadata.json
-\`\`\`
+```
 
 Generated packages are **not served** by the Vite dev server. A creator preview uses the original local file; to validate the packaged HLS, use a deliberately created and access-controlled **local test origin** outside the scope of this sprint. Do not move licensed/private assets into public/ or upload them anywhere without verified permission.
 
 ### Automated browser test
 
-\`\`\`bash
+```bash
 npx playwright install chromium
 npm run test:browser
-\`\`\`
+```
 
 The test suite includes short synthetic video and creator JSON workflow checks; it does not publish or buy anything.
 
