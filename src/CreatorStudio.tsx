@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createCreatorDraft, validateCreatorDraft } from './core/creator-draft';
+import { CreatorUploadLab } from './CreatorUploadLab';
 
 type RightsBasis = 'original' | 'licensed';
 type OfferIntent = 'free' | 'permanent-export' | 'rental' | 'subscription';
@@ -94,11 +95,11 @@ export function CreatorStudio() {
 
   return <section className="studio" aria-label="Creator Studio">
     <header className="studio-intro">
-      <span className="eyebrow accent">SPRINT 04 · INDEPENDENT CREATORS</span>
+      <span className="eyebrow accent">SPRINT 05 · INDEPENDENT CREATORS</span>
       <h2>Creator Studio</h2>
-      <p>Prepare a film or episode for HLS streaming. Your source stays on this device:
-        export a metadata draft first, then run the local preparation command when you're ready.</p>
-      <div className="studio-state">LOCAL DRAFT ONLY · NOT UPLOADED · NOT PUBLISHED</div>
+      <p>Preview locally, export an unpublished draft, and optionally transfer the source to
+        a private local upload service when you explicitly enable it.</p>
+      <div className="studio-state">DRAFT ONLY · UPLOAD OPT-IN · NOT PUBLISHED</div>
     </header>
     <div className="studio-columns">
       <div className="studio-panel">
@@ -123,7 +124,7 @@ export function CreatorStudio() {
               onError={() => setNotice('This format cannot be previewed here; FFprobe may still support it locally.')} /> :
             <div className="studio-empty">Select a source to see a browser-only video preview.</div>}
         </div>
-        <p className="hint">No source video is sent to GitHub, Notion, Holochain or a remote service by this screen.</p>
+        <p className="hint">Preview and metadata export are local-only. Video bytes leave the browser only if you explicitly enable and start the separate localhost upload laboratory.</p>
       </div>
       <div className="studio-panel">
         <h3>2. Describe the work</h3>
@@ -187,5 +188,6 @@ export function CreatorStudio() {
       <p className="hint">This creates an unpublished HLS package, poster and catalogue-draft.json outside the public directory.
         It does not upload, publish, create a purchase, or make a permanent-purchase download available.</p>
     </div>
+    <CreatorUploadLab file={file} createDraft={makeDraft} />
   </section>;
 }

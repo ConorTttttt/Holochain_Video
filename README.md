@@ -9,11 +9,28 @@ Video-first project exploring a shared browser/Electron player, adaptive HLS on-
 | 1 | React/Electron MP4 + HLS playback foundation | [PR #1](https://github.com/ConorTttttt/Holochain_Video/pull/1) |
 | 2 | VOD packaging, local resume and retry | [PR #2](https://github.com/ConorTttttt/Holochain_Video/pull/2) |
 | 3 | Local MoQ/QUIC browser service and AV1 WebCodecs live-video lab | [PR #3](https://github.com/ConorTttttt/Holochain_Video/pull/3) |
-| **4** | **Creator Studio and local FFmpeg preparation pipeline** | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
+| 4 | Creator Studio and local FFmpeg preparation pipeline | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
+| **5** | **Local tus resumable creator uploads and quarantine receipts** | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
 
 The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
 
-## Sprint 4 quick start (current branch)
+## Sprint 5 — local resumable creator uploads
+
+The Creator Studio now includes an **opt-in tus resumable upload laboratory**. To enable it on localhost (browser-only):
+
+```bash
+npm install
+npm run demo:vod
+npm run dev:ingest
+```
+
+Open http://127.0.0.1:5173 → **Creator Studio**, select a local video, enter valid distribution rights assertions, then click **Upload to local quarantine**. Pause/resume using the control; after a browser reload, select the same file again to resume.
+
+Incoming media is stored under `creator-uploads/` **outside** `public/`. A completed upload receives a server SHA-256 receipt and remains unpublished. This is **not** a production-authenticated service, video catalogue, purchase file export, or live Holochain DNA integration.
+
+For details, see [SPRINT-05.md](SPRINT-05.md) and [README-sprint5.md](README-sprint5.md).
+
+## Sprint 4 quick start (historical branch)
 
 With Node.js 22.12+, npm and FFmpeg installed:
 
@@ -25,7 +42,7 @@ npm run dev
 
 Open http://127.0.0.1:5173. Use **On-demand HLS** for VOD, **MOQ live lab** for the separate opt-in Rust bridge, or **Creator Studio** to preview a local video and export an unpublished metadata draft.
 
-To prepare a video source that you own or are licensed to distribute, see [README-sprint4.md](README-sprint4.md) and [SPRINT-04.md](SPRINT-04.md). The generated package remains outside `public/`. **No uploads, verified licences, purchases, offline exports or public publishing are implemented.**
+To prepare a video source that you own or are licensed to distribute, see [README-sprint4.md](README-sprint4.md) and [SPRINT-04.md](SPRINT-04.md). The generated package remains outside `public/`. **No production/public uploads, verified licences, purchases, offline exports or public publishing are implemented. Sprint 5 adds an opt-in local-only ingest lab.**
 
 Other milestones: [Sprint 3](SPRINT-03.md) · [Sprint 2](SPRINT-02.md) · [Sprint 1](SPRINT-01.md).
 
