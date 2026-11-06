@@ -37,3 +37,21 @@ test('restores resume position for an opaque demo ID and not a URL', async ({ pa
     { timeout: 30000 }).toBeGreaterThan(4);
   await expect(page.getByText(/Resumed from 00:05/)).toBeVisible();
 });
+
+
+test('actually decodes and advances MP4 and packaged HLS after a seek/source switch', async ({ page }) => {
+  await page.goto('/');
+  const video = page.locator('video');
+
+  await page.getByRole('button', { name: 'Play demo MP4' }).click();
+  await expect.poll(() => video.evaluate(el => el.readyState), { timeout: 30000 }).toBeGreaterThan(0);
+  await video.evaluate(async el => { el.muted = true; await el.play(); });
+  await expect.poll(() => video.evaluate(el => el.currentTime), { timeout: 20000 }).toBeGreaterThan(0.25);
+  await video.evaluate(el => { el.currentTime = 6; });
+  await expect.poll(() => video.evaluate(el => el.currentTime), { timeout: 20000 }).toBeGreaterThan(5);
+
+  await page.getByRole('button', { name: 'Play packaged HLS' }).click();
+  await expect.poll(() => video.evaluate(el => el.readyState), { timeout: 30000 }).toBeGreaterThan(0);
+  await video.evaluate(async el => { el.muted = true; await el.play(); });
+  await expect.poll(() => video.evaluate(el => el.currentTime), { timeout: 20000 }).toBeGreaterThan(0.25);
+});
