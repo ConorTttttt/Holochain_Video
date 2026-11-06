@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Player, type MediaSource } from './Player';
+import { LiveLab } from './LiveLab';
 import { createLocalSource, demoSource, parseRemoteSource } from './core/source';
 
 export function App() {
   const [source, setSource] = useState<MediaSource | null>(null);
+  const [view, setView] = useState<'vod' | 'live'>('vod');
   const [url, setUrl] = useState('');
   const [format, setFormat] = useState<'auto' | 'hls' | 'file'>('auto');
   const [message, setMessage] = useState('');
@@ -48,15 +50,20 @@ export function App() {
   return <div className="shell">
     <aside className="sidebar">
       <div className="logo"><span className="logo-symbol">H</span><span>Holochain<br/><strong>Video</strong></span></div>
-      <div className="sidebar-label">SPRINT 02</div>
-      <div className="nav-current">▶ &nbsp; Player laboratory</div>
-      <div className="sidebar-note">Focused on reliable playback and streaming. Catalogue, payments and MoQ integration come later.</div>
+      <div className="sidebar-label">SPRINT 03</div>
+      <button type="button" className={'sidebar-link ' + (view === 'vod' ? 'nav-current' : '')}
+        onClick={() => setView('vod')} aria-pressed={view === 'vod'}>▶ &nbsp; On-demand HLS</button>
+      <button type="button" className={'sidebar-link ' + (view === 'live' ? 'nav-current' : '')}
+        onClick={() => setView('live')} aria-pressed={view === 'live'}>◉ &nbsp; MOQ live lab</button>
+      <div className="sidebar-note">HLS for on-demand films. A separate local-only MoQ/QUIC live-video integration. Audio and public deployment come later.</div>
       <div className="sidebar-bottom">WINDOWS + WEB<br/>VIDEO FIRST</div>
     </aside>
     <main className="content">
-      <header className="topbar"><div><span className="eyebrow">Development workspace</span><h1>Video playback laboratory</h1></div>
-        <span className="chip">Sprint 2 · VOD quality</span>
+      <header className="topbar"><div><span className="eyebrow">Development workspace</span>
+          <h1>{view === 'live' ? 'MoQ live video laboratory' : 'Video playback laboratory'}</h1></div>
+        <span className="chip">Sprint 3 · HLS + MoQ</span>
       </header>
+      {view === 'live' ? <LiveLab /> : <>
       <section className="welcome">
         <div>
           <span className="eyebrow accent">VIDEO PLATFORM FOUNDATION</span>
@@ -99,12 +106,13 @@ export function App() {
             <h3>What we're testing</h3>
             <ul><li>Seek and resume</li><li>Manual retry</li><li>HLS adaptive quality</li><li>Offline warning</li><li>Captions and local video</li><li>Measured playback metrics</li></ul>
           </div>
-          <div className="side-card muted-card"><span className="eyebrow">AFTER BROWSER BASELINE</span><h3>MOQ live adapter</h3>
-            <p>Keep on-demand HLS independent from the existing Holochain MOQ live transport until both paths have proven stable.</p>
+          <div className="side-card muted-card"><span className="eyebrow">SPRINT 03</span><h3>Separate MOQ Live lab</h3>
+            <p>Open the Live tab to test a real Rust MoQ/QUIC publisher via the local browser bridge. HLS remains independent.</p>
           </div>
         </aside>
       </div>
-      <footer className="site-footer">Holochain Video · Independent video development · No music application modifications</footer>
+      </>}
+      <footer className="site-footer">Holochain Video · HLS on-demand + real local MoQ live-video bridge · No music application modifications</footer>
     </main>
   </div>;
 }

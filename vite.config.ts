@@ -1,13 +1,61 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// Explicit, LOCAL DEVELOPMENT ONLY. The existing Rust app-web has an
+// unauthenticated controller bound to loopback. Never ship this proxy as a
+// production/public streaming endpoint. Keep Vite on 127.0.0.1:5173.
+const moq = process.env.HOLO_MOQ_DEV_BRIDGE === '1';
+const localOrigin = 'http://127.0.0.1:5173';
+const localBridgeGuard = () => ({
+  name: 'local-moq-guard',
+  configureServer(server: import('vite').ViteDevServer) {
+    server.middlewares.use((req, res, next) => {
+      if (!req.url?.startsWith('/moq-lab/')) return next();
+      if (req.headers.host !== '127.0.0.1:5173' ||
+          (req.method !== 'GET' && req.headers.origin !== localOrigin)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        res.end('Local MoQ bridge rejects this origin');
+        return;
+      }
+      next();
+    });
+  }
+});
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(), ...(moq ? [localBridgeGuard()] : [])],
   server: {
     host: '127.0.0.1',
     port: 5173,
-    strictPort: true
+    strictPort: true,
+    ...(moq ? {
+      proxy: {
+        '/moq-lab': {
+          target: 'http://127.0.0.1:4480',
+          changeOrigin: true,
+          ws: true,
+          rewrite: (path: string) => path.replace(/^\/moq-lab/, ''),
+          // The upstream Rust HostPolicy rejects cross-origin controller
+          // requests. Incoming requests are restricted to our dev origin;
+          // forwarded Host + Origin must both identify the Rust localhost service.
+          configure(proxy: any) {
+            proxy.on('proxyReq', (forwarded: any, req: any) => {
+              if (req.headers.origin === localOrigin) {
+                forwarded.setHeader('Origin', 'http://127.0.0.1:4480');
+              }
+            });
+            proxy.on('proxyReqWs', (forwarded: any, req: any, socket: any) => {
+              if (req.headers.host !== '127.0.0.1:5173' ||
+                  req.headers.origin !== localOrigin) {
+                socket.destroy();
+                return;
+              }
+              forwarded.setHeader('Origin', 'http://127.0.0.1:4480');
+            });
+          }
+        }
+      }
+    } : {})
   },
   build: { outDir: 'dist' }
 });
