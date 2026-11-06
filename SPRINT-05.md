@@ -30,7 +30,7 @@ Build a real interruption-tolerant upload path for the Sprint 4 Creator Studio. 
 
 In the existing checkout, use these commands (explicit fetch needed if the initial clone was single-branch):
 
-\`\`\`bash
+```bash
 git fetch origin sprint-5/resumable-ingest:refs/remotes/origin/sprint-5/resumable-ingest
 git switch --track -c sprint-5/resumable-ingest origin/sprint-5/resumable-ingest
 npm install
@@ -39,7 +39,7 @@ npm run test
 npm run test:ingest
 npm run build
 npm run dev:ingest
-\`\`\`
+```
 
 If the branch exists already, use git switch sprint-5/resumable-ingest. If any prior Vite process runs on port 5173, stop it first.
 
@@ -49,7 +49,7 @@ Try Pause upload, Resume / retry, and refreshing the page then choosing the same
 
 ## Automated test matrix
 
-\`\`\`bash
+```bash
 npm run demo:vod
 npm run test
 npm run test:creator
@@ -59,7 +59,7 @@ npx playwright install chromium
 npm run test:browser
 npm run test:live-ui
 npm run test:upload-ui
-\`\`\`
+```
 
 - [ ] Invalid rights and hostile metadata are rejected before creating uploads.
 - [ ] Host/Origin restrictions and maximum size hold.
