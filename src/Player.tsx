@@ -84,8 +84,8 @@ function PlaybackSession({ source, onClear }: { source: MediaSource; onClear: ()
     </div>
     {diagnostics && <div className="diagnostics" aria-label="Playback diagnostics">
       <div><span>Time</span><strong>{durationLabel(snapshot.currentTime)} / {durationLabel(snapshot.duration)}</strong></div>
-      <div><span>Startup</span><strong>{snapshot.startupMs === null ? '—' : Math.round(snapshot.startupMs) + ' ms'}</strong></div>
-      <div><span>Seek p95</span><strong>{snapshot.seekP95Ms === null ? '—' : Math.round(snapshot.seekP95Ms) + ' ms'}</strong></div>
+      <div><span>Startup</span><strong>{typeof snapshot.startupMs !== 'number' ? '—' : Math.round(snapshot.startupMs) + ' ms'}</strong></div>
+      <div><span>Seek p95</span><strong>{typeof snapshot.seekP95Ms !== 'number' ? '—' : Math.round(snapshot.seekP95Ms) + ' ms'}</strong></div>
       <div><span>Stalls</span><strong>{snapshot.stalls} / {Math.round(snapshot.stallMs)} ms</strong></div>
       <div><span>Buffer</span><strong>{snapshot.bufferedAhead.toFixed(1)} s</strong></div>
       <div><span>Dropped frames</span><strong>{snapshot.droppedFrames ?? '—'}</strong></div>
