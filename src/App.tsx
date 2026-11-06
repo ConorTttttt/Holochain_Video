@@ -48,22 +48,23 @@ export function App() {
   return <div className="shell">
     <aside className="sidebar">
       <div className="logo"><span className="logo-symbol">H</span><span>Holochain<br/><strong>Video</strong></span></div>
-      <div className="sidebar-label">SPRINT 01</div>
+      <div className="sidebar-label">SPRINT 02</div>
       <div className="nav-current">▶ &nbsp; Player laboratory</div>
       <div className="sidebar-note">Focused on reliable playback and streaming. Catalogue, payments and MoQ integration come later.</div>
       <div className="sidebar-bottom">WINDOWS + WEB<br/>VIDEO FIRST</div>
     </aside>
     <main className="content">
       <header className="topbar"><div><span className="eyebrow">Development workspace</span><h1>Video playback laboratory</h1></div>
-        <span className="chip">Sprint 1 · HLS / MP4</span>
+        <span className="chip">Sprint 2 · VOD quality</span>
       </header>
       <section className="welcome">
         <div>
           <span className="eyebrow accent">VIDEO PLATFORM FOUNDATION</span>
           <h2>One player.<br/>Two platforms.</h2>
-          <p>Test a local video or a real HLS stream. The same player runs in the browser and in Electron on Windows.</p>
+          <p>Test adaptive HLS, local resume, recovery and VOD packaging. The same video player runs in browsers and the Electron shell.</p>
           <div className="hero-actions">
-            <button type="button" className="primary-button" onClick={() => select(demoSource('hls') as MediaSource)}>Play demo HLS</button>
+            <button type="button" className="primary-button" onClick={() => select(demoSource('vod') as MediaSource)}>Play packaged HLS</button>
+            <button type="button" className="secondary-button" onClick={() => select(demoSource('hls') as MediaSource)}>Play demo HLS</button>
             <button type="button" className="secondary-button" onClick={() => select(demoSource('mp4') as MediaSource)}>Play demo MP4</button>
             <button type="button" className="secondary-button" onClick={() => fileRef.current?.click()}>Open local video</button>
             <input ref={fileRef} type="file" accept="video/*,.mkv" className="visually-hidden" aria-label="Choose local video" onChange={e => {
@@ -89,16 +90,16 @@ export function App() {
               <button type="submit" className="primary-button">Load</button>
             </form>
             {message && <p role="alert" className="error-message">{message}</p>}
-            <p className="hint">Run <code>npm run fixtures</code> first to create the demo files. External servers must permit CORS for HLS playback. HTTPS is required except localhost.</p>
+            <p className="hint">Run <code>npm run demo:vod</code> first to generate both the MP4 and packaged HLS demo files. External servers must permit CORS for HLS playback. HTTPS is required except localhost.</p>
           </section>
         </div>
         <aside className="side-column">
           <div className="side-card">
             <div className="indicator">01</div>
             <h3>What we're testing</h3>
-            <ul><li>Stable playback</li><li>Responsive seeking</li><li>HLS adaptation</li><li>Audio and video sync</li><li>Clean source switching</li><li>Real playback metrics</li></ul>
+            <ul><li>Seek and resume</li><li>Manual retry</li><li>HLS adaptive quality</li><li>Offline warning</li><li>Captions and local video</li><li>Measured playback metrics</li></ul>
           </div>
-          <div className="side-card muted-card"><span className="eyebrow">NEXT IN SPRINT</span><h3>MoQ live adapter</h3>
+          <div className="side-card muted-card"><span className="eyebrow">AFTER BROWSER BASELINE</span><h3>MOQ live adapter</h3>
             <p>Keep on-demand HLS independent from the existing Holochain MOQ live transport until both paths have proven stable.</p>
           </div>
         </aside>

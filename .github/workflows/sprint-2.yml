@@ -1,0 +1,55 @@
+name: Sprint 2 VOD checks
+on:
+  push:
+    branches: ['sprint-2/**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  package-and-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install FFmpeg and FFprobe
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Unit tests
+        run: npm run test
+      - name: Build test media and HLS package
+        run: npm run demo:vod
+      - name: Verify manifests and packaging
+        run: npm run test:fixtures && npm run test:vod
+      - name: TypeScript and Vite build
+        run: npm run build
+
+  chromium-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: package-and-unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install browser runtime
+        run: npx playwright install --with-deps chromium
+      - name: Generate HLS + MP4 assets
+        run: npm run demo:vod
+      - name: Browser smoke
+        run: npm run test:browser
+      - name: Retain failing browser traces
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: sprint-2-browser-traces
+          path: test-results/
+          if-no-files-found: ignore

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 public/demo/
+public/vod-test/
 *.log
 *.tsbuildinfo
 .DS_Store

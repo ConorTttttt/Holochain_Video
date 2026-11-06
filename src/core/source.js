@@ -44,10 +44,13 @@ export function createLocalSource(blobUrl, filename) {
 
 export function demoSource(kind) {
   if (kind === 'hls') {
-    return { kind: 'hls', url: './demo/master.m3u8', name: 'Synthetic HLS demo', origin: 'demo', captions: undefined };
+    return { kind: 'hls', url: './demo/master.m3u8', name: 'Synthetic HLS demo', origin: 'demo', progressId: 'demo-hls', captions: './demo/captions.vtt' };
   }
   if (kind === 'mp4') {
-    return { kind: 'file', url: './demo/demo.mp4', name: 'Synthetic MP4 demo', origin: 'demo', captions: './demo/captions.vtt' };
+    return { kind: 'file', url: './demo/demo.mp4', name: 'Synthetic MP4 demo', origin: 'demo', progressId: 'demo-mp4', captions: './demo/captions.vtt' };
+  }
+  if (kind === 'vod') {
+    return { kind: 'hls', url: './vod-test/master.m3u8', name: 'Packaged HLS VOD demo', origin: 'demo', progressId: 'demo-vod', captions: undefined };
   }
   throw new Error('Unknown demo source');
 }
