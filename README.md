@@ -1,4 +1,37 @@
-# Holochain Video — Sprint 1
+# Holochain Video
+
+Video-first project exploring a shared browser/Electron player, adaptive HLS on-demand playback, a separate Holochain MOQ live-video laboratory, and independent creator preparation.
+
+## Current development branches (stacked drafts)
+
+| Sprint | Focus | Pull request |
+| --- | --- | --- |
+| 1 | React/Electron MP4 + HLS playback foundation | [PR #1](https://github.com/ConorTttttt/Holochain_Video/pull/1) |
+| 2 | VOD packaging, local resume and retry | [PR #2](https://github.com/ConorTttttt/Holochain_Video/pull/2) |
+| 3 | Local MoQ/QUIC browser service and AV1 WebCodecs live-video lab | [PR #3](https://github.com/ConorTttttt/Holochain_Video/pull/3) |
+| **4** | **Creator Studio and local FFmpeg preparation pipeline** | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
+
+The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
+
+## Sprint 4 quick start (current branch)
+
+With Node.js 22.12+, npm and FFmpeg installed:
+
+```bash
+npm install
+npm run demo:vod
+npm run dev
+```
+
+Open http://127.0.0.1:5173. Use **On-demand HLS** for VOD, **MOQ live lab** for the separate opt-in Rust bridge, or **Creator Studio** to preview a local video and export an unpublished metadata draft.
+
+To prepare a video source that you own or are licensed to distribute, see [README-sprint4.md](README-sprint4.md) and [SPRINT-04.md](SPRINT-04.md). The generated package remains outside `public/`. **No uploads, verified licences, purchases, offline exports or public publishing are implemented.**
+
+Other milestones: [Sprint 3](SPRINT-03.md) · [Sprint 2](SPRINT-02.md) · [Sprint 1](SPRINT-01.md).
+
+---
+
+## Original Sprint 1 implementation notes (historical)
 
 A video-first experimental project for one shared **Windows Electron + web** frontend. Playback reliability comes before music integration, monetisation or distributed storage.
 
