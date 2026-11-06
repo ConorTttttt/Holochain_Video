@@ -17,8 +17,8 @@ Make on-demand playback easier to evaluate and recover: repeatable fMP4 HLS pack
 ## Reproduce locally (Linux or Windows, with Node 22+ and FFmpeg)
 
 \`\`\`bash
-git fetch origin
-git switch sprint-2/vod-quality
+git fetch origin sprint-2/vod-quality:refs/remotes/origin/sprint-2/vod-quality
+git switch --track -c sprint-2/vod-quality origin/sprint-2/vod-quality
 npm install
 npm run demo:vod
 npm run test
