@@ -26,7 +26,7 @@ You need the **existing** holochain-moq project checked out separately, a workin
 
 Upstream's documented Linux smoke-test method (adapt ports to your setup):
 
-\`\`\`bash
+```bash
 # From the separate holochain-moq repository with Holochain tooling installed
 hc sandbox generate dna/workdir/moq_directory.happ -a moq_directory -n 2 network mem
 hc sandbox run --all -p <PORT_A> -p <PORT_B>
@@ -36,38 +36,38 @@ hc sandbox run --all -p <PORT_A> -p <PORT_B>
 
 # In another terminal, after building the app-web binary:
 cargo run -p holochain-moq-app-web -- --admin 127.0.0.1:<ADMIN_B> --app-id moq_directory
-\`\`\`
+```
 
 **Do not start two app-web services on port 4480 at once.** This is an upstream manual test reference, not a guarantee that your Holochain sandbox is configured.
 
 Then, from the **Holochain Video** clone on Sprint 3:
 
-\`\`\`bash
+```bash
 npm install
 npm run demo:vod
 npm run dev:moq
-\`\`\`
+```
 
 Open http://127.0.0.1:5173 and click **MOQ live lab**. A discovered session is listed by Rust, not fabricated by the frontend. Click **Watch via MoQ**. Video is rendered through WebCodecs, separate from the HLS <video> element; this is not MoQ carried over HLS.
 
-For desktop development *only*, \`npm run dev:desktop:moq\` uses the same opt-in Vite bridge. If Electron still fails on Linux, stay in the browser; do not relax its sandbox.
+For desktop development *only*, `npm run dev:desktop:moq` uses the same opt-in Vite bridge. If Electron still fails on Linux, stay in the browser; do not relax its sandbox.
 
 ## Testing without a conductor
-\`\`\`bash
+```bash
 npm install
 npm run test
 npm run demo:vod
 npm run build
 npx playwright install chromium
 npm run test:live-ui
-\`\`\`
+```
 
 The automated live-ui test starts a **test-only** mock on 127.0.0.1:4480, Vite on 127.0.0.1:5173 and proves discovery, HTTP Origin rewriting, WebSocket handshake and join/leave control. The mock serves **no real video**. Run it only with both ports free.
 
 ## Architecture boundaries and security
 - No change to [holochain-moq](https://github.com/ConorTttttt/holochain-moq) source is needed for the first integration.
 - Electron production and public web deployments are NOT connected to the local unauthenticated Rust service; they require a separately designed authenticated gateway/origin and permission model.
-- The local development proxy is disabled without \`HOLO_MOQ_DEV_BRIDGE=1\` (set by \`npm run dev:moq\`).
+- The local development proxy is disabled without `HOLO_MOQ_DEV_BRIDGE=1` (set by `npm run dev:moq`).
 - Vite binds only 127.0.0.1; development Host and POST Origin checks must pass; the proxy rewrites Origin to match the Rust loopback authority. WebSocket upgrades require a same-origin Host and Origin.
 - Existing Rust app-web controls are singleton: the frontend must not stop another local client's watch; it only stops a watch it initiated. Closing the tab triggers best-effort stop, with upstream Rust's abandoned-watch watchdog providing fallback.
 - A publisher's private session can be discovered without being authorised. Only Rust's admission policy decides if the watch is allowed.

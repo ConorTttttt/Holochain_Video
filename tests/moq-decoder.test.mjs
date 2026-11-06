@@ -54,6 +54,7 @@ test('waits for initial keyframe, then decodes AV1 timestamps in microseconds', 
   assert.equal(a.closed, 1);
   assert.equal(h.drawn.length, 1);
   assert.equal(h.watcher.stats.displayed, 1);
+  assert.equal(h.watcher.stats.received, 2, 'the discarded pre-keyframe delta still counts as received');
   h.watcher.stop();
   assert.equal(h.sockets[0].closed, 1);
 });

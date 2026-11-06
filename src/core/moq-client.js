@@ -22,7 +22,9 @@ async function request(method, route, body, fetchImpl = fetch) {
 export const getMoqState = (f) => request('GET', '/state', null, f);
 export const listMoqSessions = (f) => request('GET', '/sessions', null, f);
 export function startMoqWatch(sessionId, f) {
-  if (!/^[a-zA-Z0-9_-]{1,256}$/.test(sessionId)) throw new Error('Invalid MoQ session ID');
+  if (typeof sessionId !== 'string' || !/^[a-zA-Z0-9_-]{1,256}$/.test(sessionId)) {
+    throw new Error('Invalid MoQ session ID');
+  }
   return request('POST', '/watch', { session_id: sessionId }, f);
 }
 export const stopMoqWatch = (f) => request('POST', '/watch/stop', undefined, f);

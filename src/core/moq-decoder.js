@@ -108,6 +108,7 @@ export class MoqAv1Viewer {
       this.replaceDecoder();
       return;
     }
+    this.stats.received++;
     if (msg.epoch !== this.epoch) { this.stats.oldEpoch++; return; }
     if (this.waitKeyframe && !msg.keyframe) return;
     const timestamp = msg.timestampMs * 1000;
@@ -115,7 +116,6 @@ export class MoqAv1Viewer {
       this.decoder.decode(this.makeChunk({
         type: msg.keyframe ? 'key' : 'delta', timestamp, data: msg.payload
       }));
-      this.stats.received++;
       this.waitKeyframe = false;
       this.stats.state = 'decoding';
       this.report();
@@ -139,6 +139,9 @@ export class MoqAv1Viewer {
         this.stats.displayed++;
         this.stats.lastFrameAt = Date.now();
       }
+    } catch (e) {
+      this.stats.error = 'Video rendering failed: ' + String(e?.message || e);
+      this.stats.state = 'render error';
     } finally { frame.close(); this.report(); }
   }
   stop(clearCanvas = true) {
