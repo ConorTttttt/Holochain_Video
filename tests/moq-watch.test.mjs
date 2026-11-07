@@ -340,3 +340,21 @@ test('a closed socket for a watch the service reports finished leads to its stop
   assert.equal(r.viewers.length, 1);
   assert.equal(stops, 1);
 });
+
+test('a transient "service unavailable" alert clears once the service answers again; other errors stay', async () => {
+  let down = true;
+  const r = rig();
+  const realState = r.c.api.state;
+  r.c.api.state = async (a) => { if (down) throw new TypeError('Failed to fetch'); return realState(a); };
+  await r.c.refresh();
+  assert.equal(r.c.snapshot.error?.kind, 'service_unavailable');
+  down = false; await r.c.refresh();
+  assert.equal(r.c.snapshot.error, null);
+  // a denial is NOT transient: a later successful poll must not hide it
+  const d = rig({ stop: async () => ({ state: 'ready', watch: null, last_error: 'x', last_error_kind: 'unauthorized' }) });
+  await begin(d);
+  d.setServer({ state: 'watching', watch: { watch_id: currentWatch, state: 'unauthorized', session_id: 'sess-1', finished: true } });
+  await d.c.refresh(); await new Promise(res => setImmediate(res));
+  d.setServer(ready); await d.c.refresh();
+  assert.equal(d.c.snapshot.error?.kind, 'unauthorized');
+});

@@ -93,7 +93,9 @@ export class MoqWatchController {
     }
     // The page may have started/ended an attempt while we awaited: drop stale state.
     if (this.#attempt !== attempt) return;
-    this.#set({ server: state, sessions: Array.isArray(sessions) ? sessions : [] });
+    // The service answered, so a transient "service unavailable" alert no longer applies.
+    const recovered = this.snapshot.error?.kind === 'service_unavailable';
+    this.#set({ server: state, sessions: Array.isArray(sessions) ? sessions : [], ...(recovered ? { error: null } : {}) });
     if (!attempt || !attempt.owned || attempt.stopped) return;   // not ours / still starting
     if (state.state !== 'watching' || state.watch?.watch_id !== attempt.watchId) {
       // The service no longer runs OUR watch. Do not stop whatever is running now.
