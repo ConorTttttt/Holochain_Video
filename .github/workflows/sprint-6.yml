@@ -48,4 +48,4 @@ jobs:
       - name: Test integrity-zome validation code
         run: cargo test --manifest-path dna/video_catalogue/Cargo.toml
       - name: Compile actual Holochain WASM zomes
-        run: RUSTFLAGS='--cfg getrandom_backend="unsupported"' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+        run: RUSTFLAGS='--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown

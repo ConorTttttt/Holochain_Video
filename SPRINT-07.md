@@ -57,7 +57,7 @@ Because integrity properties determine the DNA hash, **all participating agents 
 \`\`\`bash
 rustup target add wasm32-unknown-unknown
 cargo test --manifest-path dna/video_catalogue/Cargo.toml
-RUSTFLAGS='--cfg getrandom_backend="unsupported"' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+RUSTFLAGS='--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
 hc dna pack dna/video_catalogue/workdir
 hc app pack dna/video_catalogue/workdir
 \`\`\`
@@ -95,7 +95,7 @@ npm run build
 npx playwright install chromium
 npm run test:browser
 cargo test --manifest-path dna/video_catalogue/Cargo.toml
-RUSTFLAGS='--cfg getrandom_backend="unsupported"' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+RUSTFLAGS='--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
 \`\`\`
 
 These automated tests check contract shapes, invalid self-authorisation, Rust field invariants and browser no-conductor fail-closed behaviour. **They do not substitute for two-agent Holochain DHT validation.**
@@ -123,3 +123,8 @@ A reviewed metadata entry is not sufficient to distribute video. Next release ga
 ### WASM getrandom dependency note
 
 Holochain WASM has no browser JavaScript runtime. Its zomes don't require ambient OS randomness. A transitive `getrandom` v0.3 dependency must therefore build with the explicit `getrandom_backend="unsupported"` cfg, **not** `wasm_js`; any call into that randomness backend will fail at runtime rather than forge entropy. This setting applies only to the WASM build command, not the native Rust tests or production browser. The CI uses the same command.
+
+
+### Rust 1.96 Holochain host import change
+
+Rust 1.96 no longer passes `--allow-undefined` to `wasm-ld` by default. Holochain zomes **intentionally import conductor-provided `__hc__*` functions**, so WASM-only builds now set `-C link-arg=--allow-undefined`. This is *not* a blanket production safety sign-off: package the WASM, inspect host imports and test against the real Holochain conductor. Native Rust compilation does not use this linker flag.
