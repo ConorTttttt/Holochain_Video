@@ -15,7 +15,9 @@ async function request(method, route, body, fetchImpl = fetch) {
   if (!response.ok) {
     let message = response.status + ' ' + response.statusText;
     try { message = (await response.json()).error || message; } catch {}
-    throw new Error('MoQ service: ' + message);
+    const error = new Error('MoQ service: ' + message);
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 }
