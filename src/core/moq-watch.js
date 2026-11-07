@@ -125,7 +125,7 @@ export class MoqWatchController {
   }
 
   /** Stops our own attempt only. Safe to call repeatedly. */
-  leave(reason = 'user', { watchState } = {}) {
+  leave(reason = 'user', { watchState, keepalive = false } = {}) {
     const attempt = this.#attempt;
     if (!attempt || !attempt.owned) return Promise.resolve();
     if (attempt.stopPromise) return attempt.stopPromise;
@@ -133,8 +133,9 @@ export class MoqWatchController {
     attempt.viewer?.stop(); attempt.viewer = null;
     this.#set({ leaving: true, statsEnded: hadFrames(this.snapshot.stats) });
     attempt.stopPromise = (async () => {
+      let retained = false;
       try {
-        const state = await this.api.stop({ token: attempt.token, sessionId: attempt.sessionId });
+        const state = await this.api.stop({ token: attempt.token, sessionId: attempt.sessionId, keepalive });
         if (!this.#current(attempt)) return;
         const patch = { server: state, notice: NOTICE_BY_END[state.last_notice] || NOTICE_BY_END.left };
         if (state.last_error || state.last_error_kind) {
@@ -144,22 +145,59 @@ export class MoqWatchController {
           this.#fail(describeWatchFailure({ watchState }), watchState, attempt);
           patch.notice = DEFAULT_NOTICE;
         }
+        if (reason === 'pagehide' && !patch.error && !state.last_error) {
+          patch.notice = 'The watch stopped when you left this page. Start it again to resume.';
+        }
         this.#set(patch);
       } catch (e) {
         if (!this.#current(attempt)) return;
+        if (reason === 'pagehide' && e?.status !== 409) {
+          // Best-effort stop did not arrive. Stay the owner of the (possibly still running)
+          // watch so a restored page can reopen the viewer or let the user leave properly.
+          this.logger.warn?.(`[moq-lab] pagehide stop not delivered: ${redactForLog(e?.message)}`);
+          attempt.stopped = false; attempt.stopPromise = null; retained = true;
+          this.#set({ leaving: false });
+          return;
+        }
         if (e?.status === 409) { this.#set({ notice: NOTICE_BY_END.left }); }   // already stopped elsewhere
         else this.#fail(describeRequestFailure(e), e?.message, attempt);
       } finally {
-        if (this.#current(attempt)) { this.clearCanvas(); this.#attempt = null; this.#set({ owns: false, leaving: false }); }
+        if (!retained && this.#current(attempt)) { this.clearCanvas(); this.#attempt = null; this.#set({ owns: false, leaving: false }); }
       }
     })();
     return attempt.stopPromise;
   }
 
+  /**
+   * Page lifecycle. `pagehide` (navigation, reload, tab/window close, bfcache entry) sends
+   * ONE best-effort keepalive stop for the watch this page owns. Visibility changes are
+   * deliberately ignored: a background tab is still watching. Registration is idempotent
+   * and removable, so handlers never accumulate across attempts or re-mounts.
+   */
+  /** @returns {() => void} detach function */
+  attach(win) {
+    if (this.#detach) return this.#detach;
+    const onHide = (event) => { void this.leave('pagehide', { keepalive: true }); void event; };
+    const onShow = (event) => {
+      if (!event?.persisted) return;     // a bfcache restore; a fresh load builds a new controller
+      void this.refresh();
+    };
+    win.addEventListener('pagehide', onHide);
+    win.addEventListener('pageshow', onShow);
+    this.#detach = () => {
+      win.removeEventListener('pagehide', onHide);
+      win.removeEventListener('pageshow', onShow);
+      this.#detach = null;
+    };
+    return this.#detach;
+  }
+  /** @type {null | (() => void)} */
+  #detach = null;
+
   /** Unmount: stop the viewer and make one best-effort stop for our own watch. */
   dispose() {
     const attempt = this.#attempt;
     if (attempt && !attempt.stopped) attempt.viewer?.stop(false);
-    void this.leave('dispose').catch(() => {});
+    void this.leave('dispose', { keepalive: true }).catch(() => {});
   }
 }

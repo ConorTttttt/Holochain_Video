@@ -15,6 +15,7 @@ const SCENARIOS = {
     last_error: 'no usable endpoint for publisher uhCAk-jecb6N6olLXIfrkeUXQV6reXu4nC91dnhjXh7DdEbXifAa_', last_error_kind: 'publisher_unavailable' }
 };
 let scenario = null;
+const stops = [];   // every stop that reached the service, with arrival time
 const sockets = new Set();
 const HOST = '127.0.0.1:4480';
 const ORIGIN = 'http://127.0.0.1:4480';
@@ -41,7 +42,7 @@ const server = createServer((req,res) => {
     source:'Screen',expires_at:Date.now()+120000
   }))]);
   if(req.method === 'GET' && req.url === '/mock/diagnostics')
-    return respond(res,200,{websocketCount,watchStarts,state:state.state});
+    return respond(res,200,{websocketCount,watchStarts,state:state.state,watchSession:state.watch?.session_id ?? null,stopCount:stops.length,stops});
   if(req.method === 'POST' && req.url === '/api/watch') {
     let body = '';
     req.on('data', chunk => body += chunk);
@@ -58,6 +59,7 @@ const server = createServer((req,res) => {
     return;
   }
   if(req.method === 'POST' && req.url === '/api/watch/stop') {
+    stops.push({at:new Date().toISOString(),session:req.headers['x-moq-watch-session'] ?? null,hadToken:Boolean(req.headers['x-moq-watch-token'])});
     const failed = scenario && state.watch;
     state = {state:'ready',watch:null};
     for(const socket of sockets) { socket.end(); sockets.delete(socket); }

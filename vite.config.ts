@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import {
   parseDevPort, devOrigin, httpRequestAllowed, websocketAllowed, cspForPort
 } from './scripts/moq-dev-config.mjs';
+import { WatchOwnership, TOKEN_HEADER, SESSION_HEADER } from './scripts/moq-watch-ownership.mjs';
 
 // Explicit, LOCAL DEVELOPMENT ONLY. The existing Rust app-web has an
 // unauthenticated controller bound to loopback. Never ship this proxy as a
@@ -17,15 +18,47 @@ const cspPort = () => ({
   apply: 'serve' as const,
   transformIndexHtml: (html: string) => cspForPort(html, devPort)
 });
+const RUST_STATE = 'http://127.0.0.1:4480/api/state';
+const rustWatchSession = async (): Promise<string | null> => {
+  const response = await fetch(RUST_STATE, { signal: AbortSignal.timeout(3000) });
+  if (!response.ok) throw new Error('state ' + response.status);
+  return (await response.json())?.watch?.session_id ?? null;
+};
+const json = (res: import('node:http').ServerResponse, status: number, body: unknown) => {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+};
 const localBridgeGuard = () => ({
   name: 'local-moq-guard',
   configureServer(server: import('vite').ViteDevServer) {
-    server.middlewares.use((req, res, next) => {
+    const ownership = new WatchOwnership();
+    server.middlewares.use(async (req, res, next) => {
       if (!req.url?.startsWith('/moq-lab/')) return next();
       if (!httpRequestAllowed({ method: req.method, host: req.headers.host, origin: req.headers.origin }, devPort)) {
         res.writeHead(403, { 'Content-Type': 'text/plain' });
         res.end('Local MoQ bridge rejects this origin');
         return;
+      }
+      const path = req.url.split('?')[0];
+      if (req.method === 'POST' && path === '/moq-lab/api/watch') {
+        // Starting page receives a capability for THIS watch (header, same-origin only).
+        let finished: (ok: boolean) => void = () => {};
+        const sessionId = new Promise<string | null>((resolve) => { finished = (ok) => resolve(ok ? rustWatchSession().catch(() => null) : null); });
+        const token = ownership.issue(sessionId);
+        res.setHeader('X-Moq-Watch-Token', token);
+        res.on('finish', () => { const ok = res.statusCode === 200; finished(ok); void ownership.settle(token, !ok); });
+        return next();
+      }
+      if (req.method === 'POST' && path === '/moq-lab/api/watch/stop') {
+        const token = String(req.headers[TOKEN_HEADER] ?? '');
+        const sessionId = String(req.headers[SESSION_HEADER] ?? '');
+        let active: string | null;
+        try { active = await rustWatchSession(); }
+        catch { return json(res, 502, { error: 'The MoQ service did not answer.' }); }
+        const verdict = await ownership.authorizeStop({ token, sessionId }, active);
+        if (!verdict.ok) return json(res, verdict.status ?? 403, { error: verdict.error });
+        res.on('finish', () => ownership.finishStop(token, res.statusCode < 300));
+        return next();
       }
       next();
     });

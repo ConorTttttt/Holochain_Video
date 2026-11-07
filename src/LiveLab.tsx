@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { checkMoqVideoSupport, MoqAv1Viewer } from './core/moq-decoder';
 import { MoqWatchController } from './core/moq-watch';
-import { getMoqState, listMoqSessions, moqVideoSocketURL, startMoqWatch, stopMoqWatch } from './core/moq-client';
+import { beginMoqWatch, getMoqState, listMoqSessions, moqVideoSocketURL, stopMoqWatch } from './core/moq-client';
 
 type LiveSession = {
   session_id: string;
@@ -35,8 +35,9 @@ export function LiveLab() {
     api: {
       state: () => getMoqState(),
       sessions: () => listMoqSessions(),
-      begin: async (id: string) => ({ state: await startMoqWatch(id), token: null }),
-      stop: () => stopMoqWatch()
+      begin: (id: string) => beginMoqWatch(id),
+      stop: ({ token, sessionId, keepalive }: { token: string | null; sessionId: string; keepalive?: boolean }) =>
+        stopMoqWatch(undefined, { token: token ?? undefined, sessionId, keepalive })
     },
     createViewer: ({ onUpdate, onClosed }: { onUpdate: (s: LiveStatistics) => void; onClosed: () => void }) =>
       new MoqAv1Viewer({ canvas: canvas.current, url: moqVideoSocketURL(), onUpdate, onClosed }),
@@ -54,9 +55,10 @@ export function LiveLab() {
   useEffect(() => {
     void checkMoqVideoSupport().then(setSupport);
     if (!enabled) return;
+    const detach = controller.attach(window);
     void controller.refresh();
     const interval = window.setInterval(() => { void controller.refresh(); }, 2500);
-    return () => { window.clearInterval(interval); controller.dispose(); };
+    return () => { window.clearInterval(interval); detach(); controller.dispose(); };
   }, [controller]);
 
   const videoStatus = !owns || leaving
