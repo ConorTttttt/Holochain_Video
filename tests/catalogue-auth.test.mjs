@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fakeAgentPubKey, fakeDnaHash, encodeHashToBase64 } from '@holochain/client';
 import { parseCatalogueAuthFile, installLocalSigningGrant } from '../src/core/catalogue-auth.js';
 
-const cell=[fakeDnaHash(1),fakeAgentPubKey(2)];
+const cell=[await fakeDnaHash(1),await fakeAgentPubKey(2)];
 const as64=n=>Buffer.from(new Uint8Array(n).fill(7)).toString('base64');
 const sample=()=>({
   schema:'holochain-video.local-app-auth.v1', appId:'video_catalogue', port:65001,
