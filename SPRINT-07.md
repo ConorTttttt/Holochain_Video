@@ -57,7 +57,7 @@ Because integrity properties determine the DNA hash, **all participating agents 
 \`\`\`bash
 rustup target add wasm32-unknown-unknown
 cargo test --manifest-path dna/video_catalogue/Cargo.toml
-cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+RUSTFLAGS='--cfg getrandom_backend="unsupported"' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
 hc dna pack dna/video_catalogue/workdir
 hc app pack dna/video_catalogue/workdir
 \`\`\`
@@ -95,7 +95,7 @@ npm run build
 npx playwright install chromium
 npm run test:browser
 cargo test --manifest-path dna/video_catalogue/Cargo.toml
-cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+RUSTFLAGS='--cfg getrandom_backend="unsupported"' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
 \`\`\`
 
 These automated tests check contract shapes, invalid self-authorisation, Rust field invariants and browser no-conductor fail-closed behaviour. **They do not substitute for two-agent Holochain DHT validation.**
@@ -118,3 +118,8 @@ These automated tests check contract shapes, invalid self-authorisation, Rust fi
 A reviewed metadata entry is not sufficient to distribute video. Next release gates must include actual rights-evidence verification practices, trusted reviewer roster/membership recovery, scanning and processing of untrusted media, source/HLS checksums signed or attested by the processing service, secure authorised playback origins, safety reports and takedown/appeals, data retention, and explicit rental/subscription/permanent-export delivery policies. A public playback transition must be implemented and independently tested later.
 
 **Never add a public "Publish" button just because a review record says \`evidence_checked\`.**
+
+
+### WASM getrandom dependency note
+
+Holochain WASM has no browser JavaScript runtime. Its zomes don't require ambient OS randomness. A transitive `getrandom` v0.3 dependency must therefore build with the explicit `getrandom_backend="unsupported"` cfg, **not** `wasm_js`; any call into that randomness backend will fail at runtime rather than forge entropy. This setting applies only to the WASM build command, not the native Rust tests or production browser. The CI uses the same command.
