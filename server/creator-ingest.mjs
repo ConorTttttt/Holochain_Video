@@ -71,7 +71,7 @@ const tus = new Server({
     }
   },
   // OnUploadFinish is awaited before the completion response.
-  async onUploadFinish(_req, _res, upload) {
+  async onUploadFinish(_req, upload) {
     if (!validateUploadId(upload.id)) throw { status_code: 400, body: 'Invalid upload ID' };
     const path = join(rawDir, upload.id);
     const stat = await fs.stat(path);
