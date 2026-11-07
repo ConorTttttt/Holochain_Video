@@ -1,6 +1,10 @@
 // Strict, local-only routes. Unknown/unsupported video IDs never become URLs.
 import { findViewerFixture } from './viewer-catalogue.js';
 
+/**
+ * @param {string} hash
+ * @returns {{page:'home'|'explore'|'detail'|'watch', id:string|null}}
+ */
 export function parseViewerHash(hash) {
   const value = String(hash || '');
   if (value === '#/explore') return { page:'explore', id:null };
