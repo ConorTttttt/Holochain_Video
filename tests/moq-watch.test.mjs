@@ -318,3 +318,25 @@ test('the viewer is created with the owner token so its socket attends the watch
   await begin(r); r.setServer(watching()); await r.c.refresh();
   assert.equal(r.viewers[0].h.token, 'tok-1');
 });
+
+test('a closed video socket (e.g. proxy restart) is re-attached while the same watch is still ours', async () => {
+  const r = rig();
+  await begin(r); r.setServer(watching()); await r.c.refresh();
+  assert.equal(r.viewers.length, 1);
+  r.viewers[0].h.onClosed();
+  await new Promise(res => setImmediate(res));
+  assert.equal(r.viewers.length, 2, 'a fresh viewer was attached');
+  assert.equal(r.c.snapshot.owns, true);
+  assert.equal(r.calls.stop.length, 0, 'the watch itself is not stopped');
+});
+
+test('a closed socket for a watch the service reports finished leads to its stop, not a re-attach', async () => {
+  let stops = 0;
+  const r = rig({ stop: async () => { stops++; return { state: 'ready', watch: null, last_notice: 'session_ended' }; } });
+  await begin(r); r.setServer(watching()); await r.c.refresh();
+  r.setServer({ state: 'watching', watch: { watch_id: currentWatch, state: 'live', session_id: 'sess-1', finished: true } });
+  r.viewers[0].h.onClosed();
+  await new Promise(res => setImmediate(res)); await new Promise(res => setImmediate(res));
+  assert.equal(r.viewers.length, 1);
+  assert.equal(stops, 1);
+});

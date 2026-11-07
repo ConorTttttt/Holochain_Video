@@ -112,6 +112,10 @@ export class MoqWatchController {
       onUpdate: (stats) => { if (this.#current(attempt) && !attempt.stopped) this.#set({ stats }); },
       onClosed: () => {
         if (!this.#current(attempt) || attempt.stopped) return;
+        // The socket closed (a restarted proxy, a network blip) but the watch may well be alive
+        // and still ours: drop the dead viewer so the next refresh re-attaches a fresh socket
+        // while the service reports the same watch (and stops if it reports it finished).
+        attempt.viewer = null;
         this.#set({ notice: 'Video socket closed; checking Rust watch state.' });
         void this.refresh();
       }
