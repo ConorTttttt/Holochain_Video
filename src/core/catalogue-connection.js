@@ -15,13 +15,23 @@ export function parseLocalConductorPort(port) {
 export function selectVideoCatalogueCell(appInfo) {
   const roles = appInfo?.cell_info?.video_catalogue;
   if (!Array.isArray(roles)) throw new Error('The connected hApp has no video_catalogue role.');
-  const provisioned = roles.find(c => c?.type === CellType.Provisioned);
-  if (!provisioned || !Array.isArray(provisioned.value?.cell_id) ||
-      provisioned.value.cell_id.length !== 2 ||
-      !(appInfo.agent_pub_key instanceof Uint8Array)) {
-    throw new Error('No provisioned video_catalogue DNA cell and agent were returned.');
+  // Holochain 0.7 AppInfo wire variants differ between client releases.
+  // Accept explicit {type,value} and tagged-object {provisioned:{cell_id}}
+  // representations; derive identity from the signed cell itself.
+  const provisioned=roles.map(c=>
+    c?.type === CellType.Provisioned ? c.value :
+    c?.[CellType.Provisioned] ?? c?.provisioned ?? c?.Provisioned ?? null
+  ).find(v=>Array.isArray(v?.cell_id) && v.cell_id.length===2);
+  if (!provisioned) throw new Error('No provisioned video_catalogue DNA cell and agent were returned.');
+  const cell_id=provisioned.cell_id;
+  const agent=cell_id[1];
+  if (!(agent instanceof Uint8Array) || !(cell_id[0] instanceof Uint8Array) ||
+      (appInfo.agent_pub_key instanceof Uint8Array &&
+       (appInfo.agent_pub_key.length!==agent.length ||
+        appInfo.agent_pub_key.some((x,i)=>x!==agent[i])))) {
+    throw new Error('Catalogue cell agent does not match conductor identity.');
   }
-  return { cell_id: provisioned.value.cell_id, agent: appInfo.agent_pub_key };
+  return { cell_id, agent };
 }
 
 export async function connectVideoCatalogue({
@@ -54,7 +64,8 @@ export async function connectVideoCatalogue({
 }
 
 export function catalogueZomeCall(connection, fn_name, payload) {
-  if (!['my_agent_key','my_video_proposals','submit_video_proposal'].includes(fn_name)) {
+  if (!['my_agent_key','my_video_proposals','submit_video_proposal','get_video_proposal',
+         'my_reviewer_authority','submit_rights_review','get_rights_reviews'].includes(fn_name)) {
     throw new Error('Unsupported catalogue zome function');
   }
   return connection.app.callZome({

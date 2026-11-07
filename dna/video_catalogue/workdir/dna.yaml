@@ -3,7 +3,8 @@ manifest_version: "0"
 name: video_catalogue
 integrity:
   network_seed: ~
-  properties: ~
+  properties:
+    reviewer_agents: []
   zomes:
     - name: video_catalogue_integrity
       path: ../target/wasm32-unknown-unknown/release/video_catalogue_integrity.wasm

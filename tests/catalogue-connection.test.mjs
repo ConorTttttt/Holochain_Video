@@ -18,6 +18,8 @@ test('rejects remote app addresses, invalid ports, wrong hApp role', () => {
   assert.throws(()=>parseLocalConductorPort('22'),/port/);
   assert.throws(()=>selectVideoCatalogueCell({cell_info:{}}),/role/);
   assert.deepEqual(selectVideoCatalogueCell(info).agent,agent);
+  const tagged={cell_info:{video_catalogue:[{provisioned:{cell_id:[fakeDnaHash(23),agent]}}]}};
+  assert.deepEqual(selectVideoCatalogueCell(tagged).agent,agent);
 });
 test('connects using app authentication token and uses agent identity from conductor, not UI input', async () => {
   let passed, call;
@@ -39,6 +41,10 @@ test('connects using app authentication token and uses agent identity from condu
   assert.deepEqual(call.provenance,agent);
   assert.equal(call.fn_name,'submit_video_proposal');
   assert.throws(()=>catalogueZomeCall(c,'admin_delete_everything',null),/Unsupported/);
+  await catalogueZomeCall(c,'my_reviewer_authority',null);
+  assert.equal(call.fn_name,'my_reviewer_authority');
+  await catalogueZomeCall(c,'submit_rights_review',{proposal_hash:'test',finding:'needs_information'});
+  assert.equal(call.fn_name,'submit_rights_review');
 });
 test('missing role closes connection and missing token is refused', async () => {
   let closed=false;
