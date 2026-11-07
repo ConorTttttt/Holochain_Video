@@ -12,9 +12,26 @@ Video-first project exploring a shared browser/Electron player, adaptive HLS on-
 | 4 | Creator Studio and local FFmpeg preparation pipeline | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
 | 5 | Local tus resumable creator uploads and quarantine receipts | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
 | 6 | Holochain agent-authored unreviewed video catalogue proposals | [PR #6](https://github.com/ConorTttttt/Holochain_Video/pull/6) |
-| **7** | **Independent rights reviewer governance and signed findings (no public playback)** | [PR #7](https://github.com/ConorTttttt/Holochain_Video/pull/7) |
+| 7 | Independent rights reviewer governance and signed findings (no public playback) | [PR #7](https://github.com/ConorTttttt/Holochain_Video/pull/7) |
+| **8** | **Core viewer home, explore, detail and watch preview** | [PR #8](https://github.com/ConorTttttt/Holochain_Video/pull/8) |
 
 The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
+
+## Sprint 8 — core viewer experience
+
+The app now opens on **Discover**, a provisional viewer experience with a featured fixture, search/filterable demo cards, video detail pages and a watch view using the existing Video.js HLS/MP4 player. Browser hash navigation supports back/forward links. The old **Playback lab** remains available for playback diagnostics and regression testing.
+
+All catalogue entries are **synthetic local test media**. This sprint does *not* expose quarantined creator videos, rights-review records, online purchases, licensed distribution, or public streaming. Artwork and viewer-specific styling are temporary; the user's separate Video design-principles decisions should replace them when available.
+
+```bash
+npm install
+npm run demo:vod
+npm run test:viewer
+npm run build
+npm run dev
+```
+
+Open http://127.0.0.1:5173 and navigate Home → Details → Watch. See [SPRINT-08.md](SPRINT-08.md) for acceptance, safety and current limitations.
 
 ## Sprint 7 — governed independent rights review
 
