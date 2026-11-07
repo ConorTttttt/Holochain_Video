@@ -18,9 +18,8 @@ test('local app signing grant import validates private key sizes and cell identi
   const parsed=parseCatalogueAuthFile(sample());
   installLocalSigningGrant(parsed,cell,(_c,cred)=>{installed=cred.keyPair.privateKey.length===64;});
   assert.equal(installed,true);
-  const otherDna=new Uint8Array(cell[0]);
-  otherDna[10]=(otherDna[10]+1)%256;
-  assert.throws(()=>installLocalSigningGrant(parsed,[otherDna,cell[1]],()=>{}),/different/);
+  const tampered={...parsed,cellId:['NOT_THE_EXPECTED_DNA_KEY',parsed.cellId[1]]};
+  assert.throws(()=>installLocalSigningGrant(tampered,cell,()=>{}),/different/);
   assert.throws(()=>parseCatalogueAuthFile({...sample(),token:'x'}),/auth/);
 });
 test('rejects malformed grants rather than importing arbitrary credentials',()=>{
