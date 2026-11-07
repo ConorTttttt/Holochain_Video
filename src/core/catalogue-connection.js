@@ -23,15 +23,19 @@ export function selectVideoCatalogueCell(appInfo) {
     c?.[CellType.Provisioned] ?? c?.provisioned ?? c?.Provisioned ?? null
   ).find(v=>Array.isArray(v?.cell_id) && v.cell_id.length===2);
   if (!provisioned) throw new Error('No provisioned video_catalogue DNA cell and agent were returned.');
-  const cell_id=provisioned.cell_id;
-  const agent=cell_id[1];
-  if (!(agent instanceof Uint8Array) || !(cell_id[0] instanceof Uint8Array) ||
-      (appInfo.agent_pub_key instanceof Uint8Array &&
-       (appInfo.agent_pub_key.length!==agent.length ||
-        appInfo.agent_pub_key.some((x,i)=>x!==agent[i])))) {
+  // Client decoder may expose Holochain hashes as either binary Uint8Array
+  // or plain number arrays. Normalise before identity comparison.
+  const bytes=v=>v instanceof Uint8Array ? v :
+    Array.isArray(v) && v.every(n=>Number.isInteger(n)&&n>=0&&n<=255)
+      ? Uint8Array.from(v) : null;
+  const dna=bytes(provisioned.cell_id[0]);
+  const agent=bytes(provisioned.cell_id[1]);
+  const claimed=bytes(appInfo.agent_pub_key);
+  if (!dna || !agent || dna.length!==39 || agent.length!==39 ||
+      (claimed && (claimed.length!==agent.length || claimed.some((x,i)=>x!==agent[i])))) {
     throw new Error('Catalogue cell agent does not match conductor identity.');
   }
-  return { cell_id, agent };
+  return { cell_id:[dna,agent], agent };
 }
 
 export async function connectVideoCatalogue({
