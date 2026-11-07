@@ -6,17 +6,18 @@ import { describeWatchFailure, describeRequestFailure, redactForLog, WATCH_MESSA
 const SESSION = { session_id: 'sess-1', title: 't', private: true };
 const AGENT = 'uhCAk-jecb6N6olLXIfrkeUXQV6reXu4nC91dnhjXh7DdEbXifAa_';
 const ready = { state: 'ready', watch: null };
-const watching = (id = 'sess-1', extra = {}) => ({ state: 'watching', watch: { state: 'live', session_id: id, finished: false, ...extra } });
+let currentWatch = 'w-1';
+const watching = (id = 'sess-1', extra = {}) => ({ state: 'watching', watch: { watch_id: currentWatch, state: 'live', session_id: id, finished: false, ...extra } });
 
 function rig(over = {}) {
-  const calls = { begin: [], stop: [], clear: 0 };
+  const calls = { begin: [], stop: [], state: [], clear: 0 };
   const viewers = [];
   const logs = [];
   let server = ready;
   const api = {
-    state: async () => (typeof server === 'function' ? server() : server),
+    state: async (arg) => { calls.state.push(arg); return typeof server === 'function' ? server() : server; },
     sessions: async () => [SESSION],
-    begin: async (id) => { calls.begin.push(id); server = watching(id, { state: 'connecting' }); return { state: watching(id, { state: 'connecting' }), token: 'tok-' + calls.begin.length }; },
+    begin: async (id) => { calls.begin.push(id); currentWatch = 'w-' + calls.begin.length; server = watching(id, { state: 'connecting' }); return { state: watching(id, { state: 'connecting' }), watchId: currentWatch, token: 'tok-' + calls.begin.length }; },
     stop: async (arg) => { calls.stop.push(arg); return { state: 'ready', watch: null, last_notice: 'left' }; },
     ...over
   };
@@ -57,7 +58,7 @@ test('private-session denial surfaces an access-denied error and no video eviden
     stop: async (a) => ({ state: 'ready', watch: null, last_error: `not authorized: refused ${AGENT}`, last_error_kind: 'unauthorized' })
   });
   r.setServer(ready); await begin(r);
-  r.setServer({ state: 'watching', watch: { state: 'unauthorized', session_id: 'sess-1', finished: true } });
+  r.setServer({ state: 'watching', watch: { watch_id: currentWatch, state: 'unauthorized', session_id: 'sess-1', finished: true } });
   await r.c.refresh(); await r.c.leave();   // refresh already triggered leave; second call is a no-op
   const s = r.c.snapshot;
   assert.equal(s.error.kind, 'unauthorized');
@@ -72,14 +73,14 @@ test('private-session denial surfaces an access-denied error and no video eviden
 test('unavailable publisher shows the unavailable message', async () => {
   const r = rig({ stop: async () => ({ state: 'ready', watch: null, last_error: 'no endpoint', last_error_kind: 'publisher_unavailable' }) });
   await begin(r);
-  r.setServer({ state: 'watching', watch: { state: 'failed', session_id: 'sess-1', finished: true } });
+  r.setServer({ state: 'watching', watch: { watch_id: currentWatch, state: 'failed', session_id: 'sess-1', finished: true } });
   await r.c.refresh(); await new Promise(res => setImmediate(res));
   assert.equal(r.c.snapshot.error.message, 'This stream is currently unavailable. Please try again later.');
 });
 
 test('a request failure on start is mapped, and a new attempt clears the old error', async () => {
   let fail = true;
-  const r = rig({ begin: async (id) => { if (fail) throw Object.assign(new Error('MoQ service: busy'), { status: 409 }); return { state: watching(id), token: 't' }; } });
+  const r = rig({ begin: async (id) => { if (fail) throw Object.assign(new Error('MoQ service: busy'), { status: 409 }); return { state: watching(id), watchId: 'w-x', token: 'tok-x' }; } });
   await begin(r);
   assert.equal(r.c.snapshot.error.kind, 'busy');
   assert.equal(r.c.snapshot.busy, false);
@@ -152,7 +153,7 @@ test('a watch that is no longer ours is ended locally WITHOUT stopping the other
   const r = rig();
   await begin(r);
   r.setServer(watching()); await r.c.refresh();
-  r.setServer(watching('someone-elses-session')); await r.c.refresh();
+  r.setServer(watching('someone-elses-session', { watch_id: 'w-other' })); await r.c.refresh();
   assert.equal(r.calls.stop.length, 0);
   assert.equal(r.c.snapshot.owns, false);
   assert.equal(r.viewers[0].stopped, 1);
@@ -165,13 +166,13 @@ test('leave is idempotent: repeated and concurrent stops make one request', asyn
   await Promise.all([r.c.leave(), r.c.leave(), r.c.leave('dispose')]);
   await r.c.leave();
   assert.equal(r.calls.stop.length, 1);
-  assert.deepEqual(r.calls.stop[0], { token: 'tok-1', sessionId: 'sess-1', keepalive: false });
+  assert.deepEqual(r.calls.stop[0], { watchId: 'w-1', token: 'tok-1', keepalive: false });
 });
 
 test('publisher-ended session reports a notice, not an error', async () => {
   const r = rig({ stop: async () => ({ state: 'ready', watch: null, last_notice: 'session_ended' }) });
   await begin(r);
-  r.setServer({ state: 'watching', watch: { state: 'live', session_id: 'sess-1', finished: true } });
+  r.setServer({ state: 'watching', watch: { watch_id: currentWatch, state: 'live', session_id: 'sess-1', finished: true } });
   await r.c.refresh(); await new Promise(res => setImmediate(res));
   assert.equal(r.c.snapshot.error, null);
   assert.equal(r.c.snapshot.notice, 'The publisher ended this stream.');
@@ -193,7 +194,7 @@ test('pagehide sends one keepalive stop for the watch this page owns, with its t
   const r = rig(); const w = fakeWindow(); r.c.attach(w);
   await begin(r); r.setServer(watching()); await r.c.refresh();
   w.fire('pagehide', { persisted: false });
-  assert.deepEqual(r.calls.stop, [{ token: 'tok-1', sessionId: 'sess-1', keepalive: true }]);
+  assert.deepEqual(r.calls.stop, [{ watchId: 'w-1', token: 'tok-1', keepalive: true }]);
   assert.equal(r.viewers[0].stopped, 1, 'viewer torn down immediately, not after the response');
   await new Promise(res => setImmediate(res));
   assert.equal(r.c.snapshot.owns, false);
@@ -276,4 +277,44 @@ test('a stale pagehide response cannot affect a newer attempt', async () => {
   release(); await new Promise(res => setImmediate(res));
   assert.equal(r.c.snapshot.owns, true);   // ownership retained (delivery failed), still the SAME attempt
   assert.equal(r.c.attemptId, 1);
+});
+
+test('a late stop reply for an older watch cannot end a newer attempt (ids are per watch, not per session)', async () => {
+  // Attempt 1's stop is slow; attempt 2 cannot begin until it settles, and old credentials
+  // are never reused: the second attempt gets its own watch id and token.
+  const r = rig();
+  await begin(r); r.setServer(watching()); await r.c.refresh();
+  await r.c.leave();
+  r.setServer(ready); await r.c.refresh();
+  await r.c.start(SESSION); r.setServer(watching()); await r.c.refresh();
+  assert.deepEqual(r.calls.stop.map(s => [s.watchId, s.token]), [['w-1', 'tok-1']]);
+  await r.c.leave();
+  assert.deepEqual(r.calls.stop.map(s => [s.watchId, s.token]), [['w-1', 'tok-1'], ['w-2', 'tok-2']]);
+});
+
+test('only the owner token accompanies state polls, and only while the attempt is owned and not stopped', async () => {
+  const r = rig();
+  await r.c.refresh();                                   // idle page: anonymous poll
+  assert.equal(r.calls.state.at(-1).token, undefined);
+  await begin(r); r.setServer(watching()); await r.c.refresh();
+  assert.equal(r.calls.state.at(-1).token, 'tok-1');
+  await r.c.leave();
+  r.setServer(ready); await r.c.refresh();
+  assert.equal(r.calls.state.at(-1).token, undefined, 'a stale token is never sent after the watch ended');
+});
+
+test('a 404 or 409 on stop means the watch already ended: no error is shown', async () => {
+  for (const status of [404, 409]) {
+    const r = rig({ stop: async () => { throw Object.assign(new Error('gone'), { status }); } });
+    await begin(r); r.setServer(watching()); await r.c.refresh();
+    await r.c.leave();
+    assert.equal(r.c.snapshot.error, null, String(status));
+    assert.equal(r.c.snapshot.owns, false);
+  }
+});
+
+test('the viewer is created with the owner token so its socket attends the watch', async () => {
+  const r = rig();
+  await begin(r); r.setServer(watching()); await r.c.refresh();
+  assert.equal(r.viewers[0].h.token, 'tok-1');
 });
