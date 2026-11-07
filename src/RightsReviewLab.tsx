@@ -28,8 +28,8 @@ export function RightsReviewLab({connection}:{connection: Connection|null}) {
     setAuthority(false);setProposal(null);setReviews([]);setError('');setNotice('');
     if(connection){
       void catalogueZomeCall(connection,'my_reviewer_authority',null)
-        .then(v=>{if(!disposed)setAuthority(v===true);})
-        .catch(e=>{if(!disposed)setError('Cannot check reviewer authority: '+String(e?.message||e));});
+        .then((v: unknown)=>{if(!disposed)setAuthority(v===true);})
+        .catch((e: unknown)=>{if(!disposed)setError('Cannot check reviewer authority: '+(e instanceof Error ? e.message : String(e)));});
     }
     return ()=>{disposed=true;};
   },[connection]);
