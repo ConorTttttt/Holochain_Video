@@ -52,7 +52,6 @@ pub const REVIEW_SCHEMA: &str = "holochain-video.rights-review.v1";
 /// all review writes are denied. Modifying reviewer identities changes DNA hash;
 /// it is NOT a mutable client-side ACL.
 #[dna_properties]
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ReviewGovernance {
     pub reviewer_agents: Vec<AgentPubKey>,
 }
