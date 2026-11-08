@@ -42,10 +42,13 @@ export function findOldGrant(groups, cellId, oldCredentials) {
     if (!equalCell(cell,cellId)) continue;
     for (const item of grants) {
       const grant=item?.cap_grant;
-      const access=grant?.access; // 0.7.0: CapAccessInfo (secret omitted)
+      // IMPORTANT: the 0.7.0 *desensitized* CapAccessInfo is a struct:
+      // { access_type: 'Assigned', assignees: [AgentPubKey, ...] }.
+      // It is NOT the input grant's { type:'assigned', value:{secret,assignees} }.
+      const access=grant?.access;
       if (item?.revoked_at != null || grant?.tag!=='zome-call-signing-key' ||
-          access?.type!=='assigned') continue;
-      const assignees=Array.isArray(access.value) ? access.value : access.value?.assignees;
+          access?.access_type!=='Assigned') continue;
+      const assignees=access.assignees;
       if (!Array.isArray(assignees) ||
           !assignees.some(key=>isSame(key,oldCredentials.signingKey))) continue;
       if (!(item.action_hash instanceof Uint8Array) || item.action_hash.length!==39) {
