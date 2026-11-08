@@ -22,11 +22,12 @@ test('catalogue schema is author-derived; no false publish or rights-verificatio
   assert.doesNotMatch(coordinator, /fn publish_video/);
 });
 
+
 test('production CSP allows WebAssembly only, preserving strict JS script execution and pinned Holochain API', () => {
   const html = readFileSync('index.html', 'utf8');
-  assert.match(html, /script-src 'self' 'wasm-unsafe-eval';/);
-  assert.doesNotMatch(html, /(?:^|[\\s;])'unsafe-eval'(?:[\\s;]|$)/);
-  assert.match(html, /ws:\\/\\/127\\.0\\.0\\.1:65001/);
-  assert.match(html, /object-src 'none'/);
-  assert.match(html, /frame-src 'none'/);
+  assert.ok(html.includes("script-src 'self' 'wasm-unsafe-eval';"));
+  assert.equal(html.includes(" 'unsafe-eval'"), false);
+  assert.ok(html.includes('ws://127.0.0.1:65001'));
+  assert.ok(html.includes("object-src 'none'"));
+  assert.ok(html.includes("frame-src 'none'"));
 });
