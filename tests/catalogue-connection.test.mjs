@@ -53,3 +53,13 @@ test('missing role closes connection and missing token is refused', async () => 
   assert.equal(closed,true);
   await assert.rejects(()=>connectVideoCatalogue({port:'65001',token:'x',connect:async()=>{throw Error('never');}}),/token/);
 });
+
+import { classifyConnectError, connectVideoCatalogue as _connect } from '../src/core/catalogue-connection.js';
+test('conductor token rejection and unreachable conductor are distinct, non-leaking errors',async()=>{
+  const rejected=classifyConnectError(new Error('could not connect to ws://127.0.0.1:65001/ due to an invalid app authentication token - close code 1005'));
+  assert.match(rejected.message,/expired, already used, or rejected/);
+  assert.doesNotMatch(rejected.message,/65001|1005/);
+  assert.match(classifyConnectError(new Error('ECONNREFUSED')).message,/Unable to reach local Holochain App API/);
+  await assert.rejects(_connect({port:65001,token:Array.from({length:64},(_,i)=>i),
+    connect:async()=>{throw new Error('invalid app authentication token');}}),/rejected/);
+});

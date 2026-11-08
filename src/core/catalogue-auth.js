@@ -32,29 +32,37 @@ export function parseAppAuthToken(value) {
 }
 
 export function parseCatalogueAuthFile(data) {
-  if (!data || typeof data !== 'object' || Array.isArray(data) ||
-      data.schema !== SCHEMA || data.appId !== 'video_catalogue' ||
-      !Number.isInteger(data.port) || data.port < 1024 || data.port > 65535 ||
-      !Array.isArray(data.cellId) || data.cellId.length !== 2 ||
-      data.token == null) {
-    throw new Error('Not a local Holochain Video catalogue authentication file.');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Invalid authentication schema: not a JSON object.');
   }
+  if (data.schema !== SCHEMA) throw new Error('Invalid authentication schema: unrecognised or missing schema identifier.');
+  if (data.appId !== 'video_catalogue') throw new Error('Invalid authentication schema: appId is not video_catalogue.');
+  if (!Number.isInteger(data.port) || data.port < 1024 || data.port > 65535) {
+    throw new Error('Invalid authentication schema: App API port is missing or out of range.');
+  }
+  if (!Array.isArray(data.cellId) || data.cellId.length !== 2 ||
+      !data.cellId.every(h => typeof h === 'string' && /^u[A-Za-z0-9_-]{52}$/.test(h))) {
+    throw new Error('Invalid authentication schema: cellId must be two base64url Holochain hashes.');
+  }
+  if (data.token == null) throw new Error('Invalid authentication schema: App API token is missing.');
   const credentials = data.credentials;
   if (!credentials || typeof credentials !== 'object' || !credentials.keyPair) {
-    throw new Error('Signing grant is missing.');
+    throw new Error('Invalid authentication schema: signing grant is missing.');
   }
   const keyPair = {
     publicKey: fromBase64(credentials.keyPair.publicKey, 'public signing key'),
     privateKey: fromBase64(credentials.keyPair.privateKey, 'private signing key')
   };
   if (keyPair.publicKey.length !== 32 || keyPair.privateKey.length !== 64) {
-    throw new Error('Unexpected signing key pair lengths.');
+    throw new Error('Invalid signing key length.');
   }
+  const capSecret = fromBase64(credentials.capSecret, 'capability secret');
+  if (capSecret.length !== 64) throw new Error('Invalid capability secret length.');
   return {
     port: data.port, token: parseAppAuthToken(data.token),
     cellId: data.cellId,
     credentials: {
-      capSecret: fromBase64(credentials.capSecret, 'capability secret'),
+      capSecret: capSecret,
       signingKey: fromBase64(credentials.signingKey, 'signing key'),
       keyPair
     }
