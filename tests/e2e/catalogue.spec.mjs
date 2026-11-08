@@ -28,21 +28,38 @@ test('catalogue import blocks claim of preverified rights, and links remain acce
   await expect(page.getByRole('button',{name:'Create signed review proposal'})).toBeDisabled();
 });
 
-test('catalogue CSP permits Holochain WebAssembly compilation but forbids JavaScript eval', async ({ page }) => {
+
+test('catalogue CSP permits Holochain WebAssembly without allowing dynamic JavaScript eval', async ({ page }) => {
+  // page.evaluate() uses DevTools injection, which can bypass page CSP. Instead
+  // execute an ordinary same-origin external script, served only during this
+  // test, and exercise both APIs inside that page-controlled script.
+  await page.route('**/__catalogue_csp_probe.js', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `
+        window.__catalogueCspProbe = (async () => {
+          const bytes = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+          let wasmWorks = false;
+          try {
+            const wasm = await WebAssembly.instantiate(bytes);
+            wasmWorks = wasm.instance instanceof WebAssembly.Instance;
+          } catch (e) {
+            wasmWorks = false;
+          }
+          let evalBlocked = false;
+          try {
+            (0, eval)('1 + 1');
+          } catch (e) {
+            evalBlocked = e instanceof EvalError;
+          }
+          return { wasmWorks, evalBlocked };
+        })();
+      `
+    });
+  });
   await page.goto('/');
-  // The Holochain client initialises signing via WebAssembly.instantiate; a
-  // policy with only script-src 'self' blocks this API in Chromium.
-  const wasm = await page.evaluate(async () => {
-    const emptyModule = new Uint8Array([0,97,115,109,1,0,0,0]);
-    const compiled = await WebAssembly.instantiate(emptyModule);
-    return compiled.instance instanceof WebAssembly.Instance;
-  });
-  expect(wasm).toBe(true);
-  // wasm-unsafe-eval is narrower than unsafe-eval; dynamic JS evaluation
-  // must remain blocked in browser content.
-  const jsEvalBlocked = await page.evaluate(() => {
-    try { (0, eval)('1 + 1'); return false; }
-    catch (error) { return error instanceof EvalError; }
-  });
-  expect(jsEvalBlocked).toBe(true);
+  await page.addScriptTag({ url: '/__catalogue_csp_probe.js' });
+  const result = await page.evaluate(() => window.__catalogueCspProbe);
+  expect(result).toEqual({ wasmWorks: true, evalBlocked: true });
 });
