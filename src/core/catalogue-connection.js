@@ -31,7 +31,7 @@ export function selectVideoCatalogueCell(appInfo) {
 }
 
 export async function connectVideoCatalogue({
-  port, token, authBundle = null, connect = AppWebsocket.connect,
+  port, token, authBundle = /** @type {ReturnType<typeof import('./catalogue-auth.js').parseCatalogueAuthFile> | null} */ (null), connect = AppWebsocket.connect,
   installGrant = installLocalSigningGrant
 }) {
   const safePort = parseLocalConductorPort(port);
