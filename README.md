@@ -2,18 +2,35 @@
 
 Video-first project exploring a shared browser/Electron player, adaptive HLS on-demand playback, a separate Holochain MOQ live-video laboratory, and independent creator preparation.
 
-## Sprint 4 creator preparation and integrated video foundation
+## Current development branches (stacked drafts)
 
 | Sprint | Focus | Pull request |
 | --- | --- | --- |
 | 1 | React/Electron MP4 + HLS playback foundation | [PR #1](https://github.com/ConorTttttt/Holochain_Video/pull/1) |
 | 2 | VOD packaging, local resume and retry | [PR #2](https://github.com/ConorTttttt/Holochain_Video/pull/2) |
 | 3 | Local MoQ/QUIC browser service and AV1 WebCodecs live-video lab | [PR #3](https://github.com/ConorTttttt/Holochain_Video/pull/3) |
-| **4** | **Creator Studio and local FFmpeg preparation pipeline** | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
+| 4 | Creator Studio and local FFmpeg preparation pipeline | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
+| **5** | **Local tus resumable creator uploads and quarantine receipts** | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
 
-Sprints 1–3 are merged into `main`. Chrome MoQ/QUIC video playback, leave/rejoin and tab-close cleanup passed the user's manual tests. Sprint 4 adds an unpublished local creator workflow; on-device Creator Studio acceptance and production rights verification remain separate gates.
+The user has reported **Sprints 1 and 2 working locally**. Chrome MoQ playback/rejoin and Sprint 4 creator preparation passed the user's Linux tests. Sprints 1–4 are merged; Sprint 5 adds an opt-in, local-only resumable upload lab.
 
-## Sprint 4 quick start (current branch)
+## Sprint 5 — local resumable creator uploads
+
+The Creator Studio now includes an **opt-in tus resumable upload laboratory**. To enable it on localhost (browser-only):
+
+```bash
+npm install
+npm run demo:vod
+npm run dev:ingest
+```
+
+Open http://127.0.0.1:5173 → **Creator Studio**, select a local video, enter valid distribution rights assertions, then click **Upload to local quarantine**. Pause/resume using the control; after a browser reload, select the same file again to resume.
+
+Incoming media is stored under `creator-uploads/` **outside** `public/`. A completed upload receives a server SHA-256 receipt and remains unpublished. This is **not** a production-authenticated service, video catalogue, purchase file export, or live Holochain DNA integration.
+
+For details, see [SPRINT-05.md](SPRINT-05.md) and [README-sprint5.md](README-sprint5.md).
+
+## Sprint 4 quick start (historical branch)
 
 With Node.js 22.12+, npm and FFmpeg installed:
 
@@ -25,7 +42,7 @@ npm run dev
 
 Open http://127.0.0.1:5173. Use **On-demand HLS** for VOD, **MOQ live lab** for the separate opt-in Rust bridge, or **Creator Studio** to preview a local video and export an unpublished metadata draft.
 
-To prepare a video source that you own or are licensed to distribute, see [README-sprint4.md](README-sprint4.md) and [SPRINT-04.md](SPRINT-04.md). The generated package remains outside `public/`. **No uploads, verified licences, purchases, offline exports or public publishing are implemented.**
+To prepare a video source that you own or are licensed to distribute, see [README-sprint4.md](README-sprint4.md) and [SPRINT-04.md](SPRINT-04.md). The generated package remains outside `public/`. **No production/public uploads, verified licences, purchases, offline exports or public publishing are implemented. Sprint 5 adds an opt-in local-only ingest lab.**
 
 Other milestones: [Sprint 3](SPRINT-03.md) · [Sprint 2](SPRINT-02.md) · [Sprint 1](SPRINT-01.md).
 
@@ -96,3 +113,7 @@ See SPRINT-01.md for milestones, manual Windows/browser test matrix, known limit
 - HLS.js-backed component for on-demand HLS, native video component for MP4.
 - MoQ is planned as a distinct future live-video adapter, not a fake HLS proxy.
 - Preserve an explicit source transport boundary; no shared music-core refactor in this sprint.
+
+## Sprint 5 local resumable uploads
+
+Run `npm run dev:ingest` to opt in. Uploads are quarantined outside the Vite repository by default at `~/.local/share/holochain-video/creator-uploads`. No authenticated publishing or rights verification is implemented. See [README-sprint5.md](README-sprint5.md).

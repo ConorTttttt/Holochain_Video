@@ -148,3 +148,13 @@ h2 { letter-spacing: -.045em; }
   .mobile-sections button[aria-pressed="true"] { background: #1f4d6d; color: white; }
   .studio-intro { padding: 18px; } .studio-panel { padding: 16px; }
 }
+
+.ingest-panel { margin-top: 18px; }
+.ingest-actions { display: flex; gap: 11px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+.ingest-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.ingest-progress { height: 10px; background: #1c2c43; border-radius: 9px; margin: 14px 0 6px; overflow: hidden; border: 1px solid #395069; }
+.ingest-progress > div { height: 100%; background: linear-gradient(90deg,#49a1ca,#8bdfc5); transition: width .12s; }
+.ingest-receipt { border: 1px solid #39755c; background: #102f2b; border-radius: 9px; padding: 17px; margin: 15px 0; }
+.ingest-receipt strong { color: #a8edce; }
+.ingest-receipt p { font-size: 12px; margin: 8px 0; color: #c9ddde; overflow-wrap: anywhere; }
+.ingest-receipt code { color: #a4e1ee; word-break: break-all; }

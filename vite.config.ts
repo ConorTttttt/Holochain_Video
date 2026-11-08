@@ -9,6 +9,7 @@ import {
 // production/public streaming endpoint. Vite stays on 127.0.0.1; the port is
 // 5173 unless HOLO_MOQ_DEV_PORT selects another (validated, see moq-dev-config).
 const moq = process.env.HOLO_MOQ_DEV_BRIDGE === '1';
+const ingest = process.env.HOLO_INGEST_DEV_BRIDGE === '1';
 const devPort: number = parseDevPort(process.env.HOLO_MOQ_DEV_PORT);
 const localOrigin = devOrigin(devPort);
 // Keeps the strict CSP (no wildcard) in step with the selected HMR port.
@@ -33,15 +34,35 @@ const localBridgeGuard = () => ({
     });
   }
 });
+// This is an opt-in localhost *development* proxy, not a creator-authenticated API.
+const localIngestGuard = () => ({
+  name: 'local-ingest-guard',
+  configureServer(server: import('vite').ViteDevServer) {
+    server.middlewares.use((req, res, next) => {
+      if (!req.url?.startsWith('/ingest-lab/')) return next();
+      const safe = ['GET', 'HEAD', 'OPTIONS'].includes(req.method || '');
+      const ingestOrigin = 'http://127.0.0.1:5173';
+      if (req.headers.host !== '127.0.0.1:5173' ||
+          (req.headers.origin && req.headers.origin !== ingestOrigin) ||
+          (!safe && req.headers.origin !== ingestOrigin)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        res.end('Local Creator Studio origin required');
+        return;
+      }
+      next();
+    });
+  }
+});
 export default defineConfig({
   base: './',
-  plugins: [react(), cspPort(), ...(moq ? [localBridgeGuard()] : [])],
+  plugins: [react(), cspPort(), ...(moq ? [localBridgeGuard()] : []), ...(ingest ? [localIngestGuard()] : [])],
   server: {
     host: '127.0.0.1',
     port: devPort,
     strictPort: true,
-    ...(moq ? {
+    ...((moq || ingest) ? {
       proxy: {
+        ...(moq ? {
         '/moq-lab': {
           target: 'http://127.0.0.1:4480',
           changeOrigin: true,
@@ -65,6 +86,14 @@ export default defineConfig({
             });
           }
         }
+      } : {}),
+      ...(ingest ? {
+        '/ingest-lab': {
+          target: 'http://127.0.0.1:4785',
+          changeOrigin: true,
+          rewrite: (path: string) => path.replace(/^\/ingest-lab/, '')
+        }
+        } : {})
       }
     } : {})
   },
