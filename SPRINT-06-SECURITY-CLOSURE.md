@@ -23,7 +23,7 @@ The tool refuses ambiguous sandbox configurations, existing backups and a listen
 
 ## Gate 2: Replace the exposed capability grant for the SAME agent
 
-Rotating only a Holochain App API token is **not** sufficient. The helper below identifies the unique active grant by checking both the capability secret and signing assignee against the existing private auth file. It creates a new signing key + cap secret restricted to the three catalogue functions, writes a **new 0600** JSON file, proves the replacement can make signed calls, revokes the **exact old grant action hash**, and checks that the old grant cannot sign while the new grant still can.
+Rotating only a Holochain App API token is **not** sufficient. The helper below identifies the unique active grant by the existing cell, grant tag and signing-key assignee. Holochain 0.7 deliberately omits capability secrets from Admin grant listings, so a secret comparison is impossible. It also requests revoked grants and filters them locally to work around a 0.7.0 listing bug. It aborts if more than one grant matches. It creates a new signing key + cap secret restricted to the three catalogue functions, writes a **new 0600** JSON file, proves the replacement can make signed calls, revokes the **exact old grant action hash**, and checks that the old grant cannot sign while the new grant still can.
 
 Keep the conductor on ports 65000/65001 running. Use the original auth file from Sprint 6 (even if its App API token expired).
 
