@@ -27,3 +27,22 @@ test('catalogue import blocks claim of preverified rights, and links remain acce
   await expect(page.getByRole('alert')).toContainText('completed, unreviewed');
   await expect(page.getByRole('button',{name:'Create signed review proposal'})).toBeDisabled();
 });
+
+test('catalogue CSP permits Holochain WebAssembly compilation but forbids JavaScript eval', async ({ page }) => {
+  await page.goto('/');
+  // The Holochain client initialises signing via WebAssembly.instantiate; a
+  // policy with only script-src 'self' blocks this API in Chromium.
+  const wasm = await page.evaluate(async () => {
+    const emptyModule = new Uint8Array([0,97,115,109,1,0,0,0]);
+    const compiled = await WebAssembly.instantiate(emptyModule);
+    return compiled instanceof WebAssembly.Instance;
+  });
+  expect(wasm).toBe(true);
+  // wasm-unsafe-eval is narrower than unsafe-eval; dynamic JS evaluation
+  // must remain blocked in browser content.
+  const jsEvalBlocked = await page.evaluate(() => {
+    try { (0, eval)('1 + 1'); return false; }
+    catch (error) { return error instanceof EvalError; }
+  });
+  expect(jsEvalBlocked).toBe(true);
+});
