@@ -61,7 +61,11 @@ async function main() {
       port:settings.app,
       allowed_origins:'http://127.0.0.1:5173'
     });
-    const issued=await admin.issueAppAuthenticationToken({installed_app_id:'video_catalogue'});
+    // Default tokens expire in 30 seconds and are single-use. The local
+    // developer UI needs enough time to import credentials and reconnect.
+    const issued=await admin.issueAppAuthenticationToken({
+      installed_app_id:'video_catalogue', expiry_seconds:3600, single_use:false
+    });
     const payload={
       schema:'holochain-video.local-app-auth.v1',appId:'video_catalogue',port:settings.app,
       token:issued.token,cellId:cell.map(encodeHashToBase64),

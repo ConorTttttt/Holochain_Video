@@ -85,7 +85,7 @@ export function CatalogueLab() {
       if (file.size > 16 * 1024) throw new Error('Authentication file too large.');
       const bundle=parseCatalogueAuthFile(JSON.parse(await file.text()));
       localAuth.current=bundle;
-      setPort(String(bundle.port));setToken(bundle.token);
+      setPort(String(bundle.port));setToken(btoa(String.fromCharCode(...bundle.token)));
       setAuthFileName(file.name);
       setError('');setStatus('Private local signing grant loaded in page memory; connect to use it.');
     } catch (e) {
@@ -149,7 +149,7 @@ export function CatalogueLab() {
         <label className="studio-field">App-scoped authentication token (memory only)
           <input type="password" autoComplete="off" spellCheck={false} aria-label="App authentication token"
             value={token} onChange={e=>setToken(e.target.value)} disabled={!!connection}
-            placeholder="Paste an app-scoped conductor token"/>
+            placeholder="Base64 app-scoped token (or import private auth file)"/>
         </label>
         <div className="studio-actions">
           {connection
