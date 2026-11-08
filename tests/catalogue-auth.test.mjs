@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeAgentPubKey, fakeDnaHash, encodeHashToBase64 } from '@holochain/client';
-import { parseCatalogueAuthFile, installLocalSigningGrant } from '../src/core/catalogue-auth.js';
+import { parseCatalogueAuthFile, parseAppAuthToken, installLocalSigningGrant } from '../src/core/catalogue-auth.js';
 
 const cell=[await fakeDnaHash(1),await fakeAgentPubKey(2)];
 const as64=n=>Buffer.from(new Uint8Array(n).fill(7)).toString('base64');
 const sample=()=>({
   schema:'holochain-video.local-app-auth.v1', appId:'video_catalogue', port:65001,
-  token:'only-local-app-token',cellId:cell.map(encodeHashToBase64),
+  token:Array.from({length:32},(_,i)=>i),cellId:cell.map(encodeHashToBase64),
   credentials:{
     capSecret:as64(64), signingKey:as64(39),
     keyPair:{publicKey:as64(32),privateKey:as64(64)}
@@ -26,4 +26,14 @@ test('rejects malformed grants rather than importing arbitrary credentials',()=>
   assert.throws(()=>parseCatalogueAuthFile({...sample(),credentials:{}}),/missing/);
   const bad=sample();bad.credentials.keyPair.privateKey=as64(3);
   assert.throws(()=>parseCatalogueAuthFile(bad),/Invalid private signing key|lengths/);
+});
+
+test('Holochain App API tokens remain byte arrays, and manual base64 decodes to the same bytes',()=>{
+  const bytes=sample().token;
+  const token=Buffer.from(bytes).toString('base64');
+  assert.deepEqual(parseCatalogueAuthFile(sample()).token,bytes);
+  assert.deepEqual(parseAppAuthToken(token),bytes);
+  for(const invalid of [null,{},'not-base64',[],[1,2,3],[...bytes.slice(0,31),256],[...bytes.slice(0,31),-1]]) {
+    assert.throws(()=>parseAppAuthToken(invalid),/authentication token/);
+  }
 });

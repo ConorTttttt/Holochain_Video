@@ -31,11 +31,11 @@ test('connects using app authentication token and uses agent identity from condu
     client:{close:async()=>{}}
   };
   const c=await connectVideoCatalogue({
-    port:'65001', token:'very-secret-app-token',
+    port:'65001', token:Buffer.from(Array.from({length:32},(_,i)=>i)).toString('base64'),
     connect:async arg=>{passed=arg;return fake;}
   });
   assert.equal(passed.url.hostname,'127.0.0.1');
-  assert.equal(passed.token,'very-secret-app-token');
+  assert.deepEqual(passed.token,Array.from({length:32},(_,i)=>i));
   assert.equal(c.appId,'video_catalogue');
   const result=await catalogueZomeCall(c,'submit_video_proposal',{title:'Test'});
   assert.equal(result,'signed-hash');
@@ -47,7 +47,7 @@ test('connects using app authentication token and uses agent identity from condu
 test('missing role closes connection and missing token is refused', async () => {
   let closed=false;
   await assert.rejects(()=>connectVideoCatalogue({
-    port:'65001',token:'secret-token',
+    port:'65001',token:Array.from({length:32},(_,i)=>i),
     connect:async()=>({appInfo:async()=>({installed_app_id:'video_catalogue',cell_info:{}}),client:{close:async()=>{closed=true;}}})
   }),/role/);
   assert.equal(closed,true);

@@ -13,12 +13,30 @@ function fromBase64(value, label) {
     return bytes;
   } catch { throw new Error('Invalid '+label); }
 }
+// Holochain 0.7 returns an AppAuthenticationToken as a byte array (number[]).
+// The text field accepts its BASE64 representation, not a literal password.
+export function parseAppAuthToken(value) {
+  let bytes;
+  if (Array.isArray(value)) {
+    bytes = value;
+  } else if (typeof value === 'string') {
+    bytes = Array.from(fromBase64(value, 'app authentication token'));
+  } else {
+    throw new Error('Invalid app authentication token: expected bytes or base64.');
+  }
+  if (bytes.length < 16 || bytes.length > 256 ||
+      !bytes.every(b => Number.isInteger(b) && b >= 0 && b <= 255)) {
+    throw new Error('Invalid app authentication token bytes.');
+  }
+  return [...bytes];
+}
+
 export function parseCatalogueAuthFile(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) ||
       data.schema !== SCHEMA || data.appId !== 'video_catalogue' ||
       !Number.isInteger(data.port) || data.port < 1024 || data.port > 65535 ||
       !Array.isArray(data.cellId) || data.cellId.length !== 2 ||
-      typeof data.token !== 'string' || data.token.length < 8 || data.token.length > 8192) {
+      data.token == null) {
     throw new Error('Not a local Holochain Video catalogue authentication file.');
   }
   const credentials = data.credentials;
@@ -33,7 +51,7 @@ export function parseCatalogueAuthFile(data) {
     throw new Error('Unexpected signing key pair lengths.');
   }
   return {
-    port: data.port, token: data.token,
+    port: data.port, token: parseAppAuthToken(data.token),
     cellId: data.cellId,
     credentials: {
       capSecret: fromBase64(credentials.capSecret, 'capability secret'),
