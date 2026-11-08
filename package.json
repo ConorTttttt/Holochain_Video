@@ -1,19 +1,25 @@
 {
   "name": "holochain-video",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "dev:desktop": "node scripts/dev-electron.mjs",
     "fixtures": "node scripts/create-fixtures.mjs",
-    "test": "node --test tests/source.test.mjs tests/qoe.test.mjs",
+    "test": "node --test tests/source.test.mjs tests/qoe.test.mjs tests/progress.test.mjs",
     "test:fixtures": "node --test tests/fixture-smoke.test.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "start:desktop": "npm run build && electron ."
+    "start:desktop": "npm run build && electron .",
+    "vod:package": "node scripts/package-vod.mjs",
+    "demo:vod": "npm run fixtures && npm run vod:package -- --input public/demo/demo.mp4 --output public/vod-test",
+    "test:vod": "node --test tests/vod-package.test.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@videojs/react": "10.3.0",
@@ -28,6 +34,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "electron": "45.2.3",
     "typescript": "^5.9.0",
-    "vite": "^7.1.0"
+    "vite": "^7.1.0",
+    "@playwright/test": "^1.56.1"
   }
 }
