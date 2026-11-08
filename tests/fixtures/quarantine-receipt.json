@@ -1,0 +1,15 @@
+{
+  "schema": "holochain-video.ingest-receipt.v1",
+  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "state": "quarantined",
+  "bytes": 54321,
+  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "title": "Test clip for catalogue",
+  "creator": "Local creator",
+  "offerIntent": "free",
+  "rightsBasis": "original",
+  "exportPermissionClaimed": false,
+  "rightsVerified": false,
+  "published": false,
+  "transcodeStarted": false
+}

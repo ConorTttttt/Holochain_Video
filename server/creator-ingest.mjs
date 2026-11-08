@@ -106,6 +106,8 @@ const tus = new Server({
       bytes: stat.size, sha256,
       title: meta.draft.title, creator: meta.draft.creator,
       offerIntent: meta.draft.offerIntent,
+      rightsBasis: meta.draft.rights.basis,
+      exportPermissionClaimed: meta.draft.rights.mayExport,
       rightsVerified: false,
       published: false, transcodeStarted: false,
       processedAt: new Date().toISOString(),

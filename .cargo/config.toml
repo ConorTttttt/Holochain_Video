@@ -1,0 +1,9 @@
+# Holochain zomes run inside the conductor's guest WASM runtime, NOT in a browser.
+# HDI/HDK 0.7 dependencies bring getrandom 0.3 into the build even though
+# these catalogue zomes never request OS randomness. Fail closed if anything
+# attempts to use getrandom: only Holochain host APIs may supply randomness.
+# Never use wasm_js/wasm-bindgen here (not supported by the Holochain guest).
+[target.wasm32-unknown-unknown]
+# HDI/HDK zomes import __hc__ host functions supplied by the Holochain conductor.
+# Do not use the resulting WASM in a generic browser or untrusted WASM host.
+rustflags = ['--cfg', 'getrandom_backend="unsupported"', '-C', 'link-arg=--import-undefined']

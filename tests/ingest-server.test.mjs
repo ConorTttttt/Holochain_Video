@@ -108,6 +108,8 @@ test('resumes exact bytes after interruption and service restart, then quarantin
   assert.equal(receipt.state,'quarantined');
   assert.equal(receipt.published,false);
   assert.equal(receipt.rightsVerified,false);
+  assert.equal(receipt.rightsBasis,'original');
+  assert.equal(receipt.exportPermissionClaimed,false);
   assert.equal(receipt.transcodeStarted,false);
   assert.equal(receipt.bytes,source.length);
   assert.equal(receipt.sha256,createHash('sha256').update(source).digest('hex'));

@@ -117,3 +117,9 @@ See SPRINT-01.md for milestones, manual Windows/browser test matrix, known limit
 ## Sprint 5 local resumable uploads
 
 Run `npm run dev:ingest` to opt in. Uploads are quarantined outside the Vite repository by default at `~/.local/share/holochain-video/creator-uploads`. No authenticated publishing or rights verification is implemented. See [README-sprint5.md](README-sprint5.md).
+
+## Sprint 6 — Agent-authored catalogue proposals
+
+A separate Holochain 0.7 `video_catalogue` DNA, local App API client and explicit metadata sharing step are available behind the **Catalogue proposals** tab. The agent authors immutable **awaiting_review** public metadata containing a source checksum, but the video remains quarantined with no distribution/entitlement or rights approval. The default local App API port is **65001**, pinned in the browser CSP; the Holochain Admin API must not be exposed in the browser. See [README-sprint6.md](README-sprint6.md) and [SPRINT-06.md](SPRINT-06.md).
+
+Sprint 5 resumable upload and checksum passed real-browser tests on Linux, including recovery after service restart. For a new Sprint 6 upload, use `npm run dev:ingest`; run `npm run catalogue:setup` only against an operator-controlled local Holochain conductor.

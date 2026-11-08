@@ -5,6 +5,7 @@ import { MAX_UPLOAD_BYTES, validateUploadId } from './core/upload-policy';
 type Receipt = {
   schema: string; id: string; state: string; bytes: number; sha256: string;
   title: string; creator: string; published: boolean; rightsVerified: boolean;
+  offerIntent: string; rightsBasis: string; exportPermissionClaimed: boolean; transcodeStarted: boolean;
 };
 type Phase = 'idle' | 'connecting' | 'uploading' | 'paused' | 'verifying' | 'quarantined' | 'error';
 
@@ -110,6 +111,15 @@ export function CreatorUploadLab({ file, createDraft }: {
     }
   }
 
+  function downloadReceipt() {
+    if (!receipt) return;
+    const json = JSON.stringify(receipt, null, 2) + '\n';
+    const url = URL.createObjectURL(new Blob([json], {type:'application/json'}));
+    const a = document.createElement('a'); a.href=url; a.download='holochain-video-quarantine-receipt.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
   async function pause() {
     if (!active.current) return;
     await active.current.abort();
@@ -144,6 +154,8 @@ export function CreatorUploadLab({ file, createDraft }: {
       <p>{receipt.title} · {(receipt.bytes / (1024 * 1024)).toFixed(2)} MiB</p>
       <p>Server SHA-256: <code>{receipt.sha256}</code></p>
       <p><strong>Quarantined.</strong> Rights are unverified; no public playback, sale or Holochain publication has occurred.</p>
+      <button type="button" className="secondary-button" onClick={downloadReceipt}>Download quarantine receipt JSON</button>
+      <p className="hint">In Sprint 6, open Catalogue proposals to import this file and create a signed, unreviewed metadata proposal with a real Holochain agent.</p>
     </div>}
     <p className="hint">Pause and resume without re-uploading earlier bytes; after closing the page select the same file again to resume.
       This local service is not authenticated for public access, and upload success does not grant distribution rights.</p>

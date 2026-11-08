@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseLocalConductorPort, selectVideoCatalogueCell,
+  connectVideoCatalogue, catalogueZomeCall } from '../src/core/catalogue-connection.js';
+import { CellType, fakeAgentPubKey, fakeDnaHash } from '@holochain/client';
+
+const agent = await fakeAgentPubKey(12);
+const dna = await fakeDnaHash(23);
+const info = {
+  installed_app_id:'video_catalogue',
+  agent_pub_key:agent,
+  cell_info:{ video_catalogue:[
+    {type: CellType.Provisioned, value:{cell_id:[dna, agent]}}
+  ]}
+};
+test('rejects remote app addresses, invalid ports, wrong hApp role', async () => {
+  assert.equal(parseLocalConductorPort('65001'),65001);
+  assert.throws(()=>parseLocalConductorPort('example.com:65001'),/port/);
+  assert.throws(()=>parseLocalConductorPort('22'),/port/);
+  assert.throws(()=>selectVideoCatalogueCell({...info,installed_app_id:'unrelated'}),/video_catalogue app/);
+  assert.throws(()=>selectVideoCatalogueCell({cell_info:{},installed_app_id:'video_catalogue'}),/role/);
+  const wrongAgent=await fakeAgentPubKey(13);
+  assert.throws(()=>selectVideoCatalogueCell({...info,agent_pub_key:wrongAgent}),/cell agent differs/);
+  assert.deepEqual(selectVideoCatalogueCell(info).agent,agent);
+});
+test('connects using app authentication token and uses agent identity from conductor, not UI input', async () => {
+  let passed, call;
+  const fake = {
+    appInfo:async()=>info,
+    callZome:async args=>{call=args;return 'signed-hash';},
+    client:{close:async()=>{}}
+  };
+  const c=await connectVideoCatalogue({
+    port:'65001', token:'very-secret-app-token',
+    connect:async arg=>{passed=arg;return fake;}
+  });
+  assert.equal(passed.url.hostname,'127.0.0.1');
+  assert.equal(passed.token,'very-secret-app-token');
+  assert.equal(c.appId,'video_catalogue');
+  const result=await catalogueZomeCall(c,'submit_video_proposal',{title:'Test'});
+  assert.equal(result,'signed-hash');
+  assert.equal(call.zome_name,'video_catalogue');
+  assert.deepEqual(call.provenance,agent);
+  assert.equal(call.fn_name,'submit_video_proposal');
+  assert.throws(()=>catalogueZomeCall(c,'admin_delete_everything',null),/Unsupported/);
+});
+test('missing role closes connection and missing token is refused', async () => {
+  let closed=false;
+  await assert.rejects(()=>connectVideoCatalogue({
+    port:'65001',token:'secret-token',
+    connect:async()=>({appInfo:async()=>({installed_app_id:'video_catalogue',cell_info:{}}),client:{close:async()=>{closed=true;}}})
+  }),/role/);
+  assert.equal(closed,true);
+  await assert.rejects(()=>connectVideoCatalogue({port:'65001',token:'x',connect:async()=>{throw Error('never');}}),/token/);
+});

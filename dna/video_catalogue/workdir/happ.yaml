@@ -1,0 +1,16 @@
+---
+manifest_version: "0"
+name: video_catalogue
+description: Agent-authored unreviewed video catalogue proposals (no public playback)
+roles:
+  - name: video_catalogue
+    provisioning:
+      strategy: create
+      deferred: false
+    dna:
+      path: ./video_catalogue.dna
+      modifiers:
+        network_seed: ~
+        properties: ~
+      installed_hash: ~
+      clone_limit: 0
