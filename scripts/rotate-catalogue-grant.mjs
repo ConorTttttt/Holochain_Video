@@ -45,7 +45,7 @@ export function findOldGrant(groups, cellId, oldCredentials) {
       const access=grant?.access; // 0.7.0: CapAccessInfo (secret omitted)
       if (item?.revoked_at != null || grant?.tag!=='zome-call-signing-key' ||
           access?.type!=='assigned') continue;
-      const assignees=access.value?.assignees;
+      const assignees=Array.isArray(access.value) ? access.value : access.value?.assignees;
       if (!Array.isArray(assignees) ||
           !assignees.some(key=>isSame(key,oldCredentials.signingKey))) continue;
       if (!(item.action_hash instanceof Uint8Array) || item.action_hash.length!==39) {
@@ -95,6 +95,23 @@ export async function rotate({ adminPort, input, output, apply=false }) {
       cell, old.credentials
     );
     if (!apply) return {audited:true,rotated:false,agent:old.cellId[1]};
+    // The listing is intentionally secret-free. Before altering any grant,
+    // prove these private credentials can still authorise a read-only signed
+    // call for this SAME cell. Combined with the unique assignee match this
+    // prevents revoking a different grant that merely shares a signer.
+    stage='verify existing grant before rotation';
+    const oldToken=await admin.issueAppAuthenticationToken({
+      installed_app_id:APP,expiry_seconds:120,single_use:false
+    });
+    const proofBundle={...old,token:oldToken.token};
+    let proofConnection;
+    try {
+      proofConnection=await connectVideoCatalogue({
+        port:old.port,token:oldToken.token,authBundle:proofBundle
+      });
+    } finally {
+      if (proofConnection) await closeVideoCatalogue(proofConnection).catch(()=>{});
+    }
     stage='new signing grant';
     // A fresh signing key + secret, scoped to the three catalogue functions.
     await admin.authorizeSigningCredentials(cell,FUNCTIONS);
