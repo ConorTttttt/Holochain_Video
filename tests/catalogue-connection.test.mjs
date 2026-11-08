@@ -4,12 +4,13 @@ import { parseLocalConductorPort, selectVideoCatalogueCell,
   connectVideoCatalogue, catalogueZomeCall } from '../src/core/catalogue-connection.js';
 import { CellType, fakeAgentPubKey, fakeDnaHash } from '@holochain/client';
 
-const agent = fakeAgentPubKey(12);
+const agent = await fakeAgentPubKey(12);
+const dnaHash=await fakeDnaHash(23);
 const info = {
   installed_app_id:'video_catalogue',
   agent_pub_key:agent,
   cell_info:{ video_catalogue:[
-    {type: CellType.Provisioned, value:{cell_id:[fakeDnaHash(23), agent]}}
+    {type: CellType.Provisioned, value:{cell_id:[dnaHash, agent]}}
   ]}
 };
 test('rejects remote app addresses, invalid ports, wrong hApp role', () => {
@@ -18,6 +19,8 @@ test('rejects remote app addresses, invalid ports, wrong hApp role', () => {
   assert.throws(()=>parseLocalConductorPort('22'),/port/);
   assert.throws(()=>selectVideoCatalogueCell({cell_info:{}}),/role/);
   assert.deepEqual(selectVideoCatalogueCell(info).agent,agent);
+  const tagged={cell_info:{video_catalogue:[{provisioned:{cell_id:[dnaHash,agent]}}]}};
+  assert.deepEqual(selectVideoCatalogueCell(tagged).agent,agent);
 });
 test('connects using app authentication token and uses agent identity from conductor, not UI input', async () => {
   let passed, call;
@@ -39,6 +42,10 @@ test('connects using app authentication token and uses agent identity from condu
   assert.deepEqual(call.provenance,agent);
   assert.equal(call.fn_name,'submit_video_proposal');
   assert.throws(()=>catalogueZomeCall(c,'admin_delete_everything',null),/Unsupported/);
+  await catalogueZomeCall(c,'my_reviewer_authority',null);
+  assert.equal(call.fn_name,'my_reviewer_authority');
+  await catalogueZomeCall(c,'submit_rights_review',{proposal_hash:'test',finding:'needs_information'});
+  assert.equal(call.fn_name,'submit_rights_review');
 });
 test('missing role closes connection and missing token is refused', async () => {
   let closed=false;

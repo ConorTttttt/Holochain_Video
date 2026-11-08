@@ -15,17 +15,31 @@ export function parseLocalConductorPort(port) {
 export function selectVideoCatalogueCell(appInfo) {
   const roles = appInfo?.cell_info?.video_catalogue;
   if (!Array.isArray(roles)) throw new Error('The connected hApp has no video_catalogue role.');
-  const provisioned = roles.find(c => c?.type === CellType.Provisioned);
-  if (!provisioned || !Array.isArray(provisioned.value?.cell_id) ||
-      provisioned.value.cell_id.length !== 2 ||
-      !(appInfo.agent_pub_key instanceof Uint8Array)) {
-    throw new Error('No provisioned video_catalogue DNA cell and agent were returned.');
+  // Holochain 0.7 AppInfo wire variants differ between client releases.
+  // Accept explicit {type,value} and tagged-object {provisioned:{cell_id}}
+  // representations; derive identity from the signed cell itself.
+  const provisioned=roles.map(c=>
+    c?.type === CellType.Provisioned ? c.value :
+    c?.[CellType.Provisioned] ?? c?.provisioned ?? c?.Provisioned ?? null
+  ).find(v=>Array.isArray(v?.cell_id) && v.cell_id.length===2);
+  if (!provisioned) throw new Error('No provisioned video_catalogue DNA cell and agent were returned.');
+  // Client decoder may expose Holochain hashes as either binary Uint8Array
+  // or plain number arrays. Normalise before identity comparison.
+  const bytes=v=>v instanceof Uint8Array ? v :
+    Array.isArray(v) && v.every(n=>Number.isInteger(n)&&n>=0&&n<=255)
+      ? Uint8Array.from(v) : null;
+  const dna=bytes(provisioned.cell_id[0]);
+  const agent=bytes(provisioned.cell_id[1]);
+  const claimed=bytes(appInfo.agent_pub_key);
+  if (!dna || !agent || dna.length!==39 || agent.length!==39 ||
+      (claimed && (claimed.length!==agent.length || claimed.some((x,i)=>x!==agent[i])))) {
+    throw new Error('Catalogue cell agent does not match conductor identity.');
   }
-  return { cell_id: provisioned.value.cell_id, agent: appInfo.agent_pub_key };
+  return { cell_id:[dna,agent], agent };
 }
 
 export async function connectVideoCatalogue({
-  port, token, authBundle = null, connect = AppWebsocket.connect,
+  port, token, authBundle = /** @type {ReturnType<typeof import('./catalogue-auth.js').parseCatalogueAuthFile> | null} */ (null), connect = AppWebsocket.connect,
   installGrant = installLocalSigningGrant
 }) {
   const safePort = parseLocalConductorPort(port);
@@ -54,7 +68,8 @@ export async function connectVideoCatalogue({
 }
 
 export function catalogueZomeCall(connection, fn_name, payload) {
-  if (!['my_agent_key','my_video_proposals','submit_video_proposal'].includes(fn_name)) {
+  if (!['my_agent_key','my_video_proposals','submit_video_proposal','get_video_proposal',
+         'my_reviewer_authority','submit_rights_review','get_rights_reviews'].includes(fn_name)) {
     throw new Error('Unsupported catalogue zome function');
   }
   return connection.app.callZome({

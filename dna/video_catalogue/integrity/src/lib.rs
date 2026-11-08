@@ -34,12 +34,92 @@ pub struct VideoProposal {
 #[unit_enum(UnitEntryTypes)]
 pub enum EntryTypes {
     VideoProposal(VideoProposal),
+    RightsReview(RightsReview),
 }
 
 #[hdk_link_types]
 pub enum LinkTypes {
     /// Real agent key -> that same agent's proposal action; not a public index.
     PublisherToProposal,
+    /// Original proposal action -> independent allowlisted review action.
+    ProposalToReview,
+}
+
+
+pub const REVIEW_SCHEMA: &str = "holochain-video.rights-review.v1";
+
+/// This is immutable DNA-level governance. Missing/empty reviewer agents means
+/// all review writes are denied. Modifying reviewer identities changes DNA hash;
+/// it is NOT a mutable client-side ACL.
+#[dna_properties]
+pub struct ReviewGovernance {
+    pub reviewer_agents: Vec<AgentPubKey>,
+}
+
+pub fn reviewer_allowed(author: &AgentPubKey) -> ExternResult<bool> {
+    let rules=ReviewGovernance::try_from_dna_properties()?;
+    Ok(rules.reviewer_agents.iter().any(|agent| agent==author))
+}
+
+/// Rights review is independently authored public metadata. It is never an
+/// automatic licence, asset-verification certificate or streaming grant.
+#[hdk_entry_helper]
+#[derive(Clone, PartialEq)]
+pub struct RightsReview {
+    pub schema: String,
+    pub proposal_hash: ActionHash,
+    pub reviewer: String,
+    /// "evidence_checked", "rejected", or "needs_information".
+    pub finding: String,
+    /// Deliberately predefined: no contracts, private evidence or free text.
+    pub reason_code: String,
+    pub status: String,
+    pub grants_playback: bool,
+    pub grants_export: bool,
+}
+
+pub fn validate_review_fields(d: &RightsReview) -> Result<(),String> {
+    if d.schema != REVIEW_SCHEMA || d.status != "recorded" {
+        return Err("invalid review schema or lifecycle".into());
+    }
+    if !["evidence_checked", "rejected", "needs_information"].contains(&d.finding.as_str()) {
+        return Err("invalid review finding".into());
+    }
+    if !["original_evidence", "licensed_evidence", "missing_rights", "needs_documents", "other"]
+        .contains(&d.reason_code.as_str()) {
+        return Err("invalid non-sensitive review reason".into());
+    }
+    if d.grants_playback || d.grants_export {
+        return Err("review decision cannot grant playback or exported files".into());
+    }
+    Ok(())
+}
+
+fn validate_review_entry(
+    author: &AgentPubKey, review: &RightsReview,
+) -> ExternResult<ValidateCallbackResult> {
+    if review.reviewer != author.to_string() {
+        return Ok(ValidateCallbackResult::Invalid("reviewer identity must equal signed author".into()));
+    }
+    if !reviewer_allowed(author)? {
+        return Ok(ValidateCallbackResult::Invalid("author not in DNA reviewer allowlist".into()));
+    }
+    if let Err(why)=validate_review_fields(review) {
+        return Ok(ValidateCallbackResult::Invalid(why));
+    }
+    let record=must_get_valid_record(review.proposal_hash.clone())?;
+    let proposal: Option<VideoProposal>=record.entry().to_app_option()
+        .map_err(|e| wasm_error!(WasmErrorInner::Guest(e.to_string())))?;
+    let Some(proposal)=proposal else {
+        return Ok(ValidateCallbackResult::Invalid("review target is not a video proposal".into()));
+    };
+    if record.action().author().to_string()!=proposal.publisher {
+        return Ok(ValidateCallbackResult::Invalid("target proposal is not author-bound".into()));
+    }
+    if proposal.publisher==author.to_string() {
+        return Ok(ValidateCallbackResult::Invalid("publisher cannot review own proposal".into()));
+    }
+    Ok(ValidateCallbackResult::Valid)
 }
 
 const SCHEMA: &str = "holochain-video.catalogue-proposal.v1";
@@ -101,6 +181,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         Err(err) => ValidateCallbackResult::Invalid(err),
                     })
                 }
+                EntryTypes::RightsReview(review) => validate_review_entry(action.author(), &review),
             }
         }
         FlatOp::CreateEntry(_) => Ok(ValidateCallbackResult::Valid),
@@ -121,6 +202,30 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             if target_action.action().author() != action.author() {
                 return Ok(ValidateCallbackResult::Invalid(
                     "cannot link another publisher's action".into()));
+            }
+            Ok(ValidateCallbackResult::Valid)
+        }
+        FlatOp::Link(OpLink::CreateLink { link_type: LinkTypes::ProposalToReview, action }) => {
+            if !reviewer_allowed(action.author())? {
+                return Ok(ValidateCallbackResult::Invalid("linking author not an authorised reviewer".into()));
+            }
+            let Some(base)=action.base_address.clone().into_action_hash() else {
+                return Ok(ValidateCallbackResult::Invalid("review link base must be proposal action".into()));
+            };
+            let Some(target)=action.target_address.clone().into_action_hash() else {
+                return Ok(ValidateCallbackResult::Invalid("review link target must be review action".into()));
+            };
+            let record=must_get_valid_record(target)?;
+            if record.action().author()!=action.author() {
+                return Ok(ValidateCallbackResult::Invalid("review link targets another author".into()));
+            }
+            let review: Option<RightsReview>=record.entry().to_app_option()
+                .map_err(|e| wasm_error!(WasmErrorInner::Guest(e.to_string())))?;
+            let Some(review)=review else {
+                return Ok(ValidateCallbackResult::Invalid("link does not point to rights review".into()));
+            };
+            if review.proposal_hash!=base || review.reviewer!=action.author().to_string() {
+                return Ok(ValidateCallbackResult::Invalid("review link not matched to proposal and author".into()));
             }
             Ok(ValidateCallbackResult::Valid)
         }
@@ -168,6 +273,25 @@ mod tests {
         p.publicly_playable = false;
         p.offer_intent = "permanent-export".into();
         assert!(validate_fields(&p).is_err());
+    }
+    #[test]
+    fn review_entries_cannot_claim_to_grant_access() {
+        let mut r=RightsReview{
+            schema:REVIEW_SCHEMA.into(),
+            proposal_hash: ActionHash::from_raw_36(vec![0;36]),
+            reviewer:"test reviewer".into(),
+            finding:"evidence_checked".into(),
+            reason_code:"original_evidence".into(),
+            status:"recorded".into(),
+            grants_playback:false,
+            grants_export:false,
+        };
+        assert!(validate_review_fields(&r).is_ok());
+        r.grants_playback=true;
+        assert!(validate_review_fields(&r).is_err());
+        r.grants_playback=false;
+        r.finding="approved_for_public_playback".into();
+        assert!(validate_review_fields(&r).is_err());
     }
     #[test]
     fn hash_size_and_metadata_limits_are_enforced() {

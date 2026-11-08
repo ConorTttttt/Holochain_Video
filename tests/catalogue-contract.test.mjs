@@ -21,3 +21,17 @@ test('catalogue schema is author-derived; no false publish or rights-verificatio
   assert.match(coordinator,/publicly_playable: false/);
   assert.doesNotMatch(coordinator, /fn publish_video/);
 });
+
+test('rights review requires immutable DNA author governance and never grants public playback',()=>{
+  const integrity=readFileSync('dna/video_catalogue/integrity/src/lib.rs','utf8');
+  const coordinator=readFileSync('dna/video_catalogue/coordinator/src/lib.rs','utf8');
+  const manifest=readFileSync('dna/video_catalogue/workdir/dna.yaml','utf8');
+  assert.match(manifest,/reviewer_agents: \[\]/);
+  assert.match(integrity,/\#\[dna_properties\]/);
+  assert.match(integrity,/reviewer_allowed\(author\)/);
+  assert.match(integrity,/proposal\.publisher==author\.to_string\(\)/);
+  assert.match(integrity,/d\.grants_playback \|\| d\.grants_export/);
+  assert.match(coordinator,/fn submit_rights_review/);
+  assert.match(coordinator,/reviewer_allowed\(&me\)/);
+  assert.doesNotMatch(coordinator,/pub fn publish_video/);
+});

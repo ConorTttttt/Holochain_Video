@@ -11,9 +11,14 @@ Video-first project exploring a shared browser/Electron player, adaptive HLS on-
 | 3 | Local MoQ/QUIC browser service and AV1 WebCodecs live-video lab | [PR #3](https://github.com/ConorTttttt/Holochain_Video/pull/3) |
 | 4 | Creator Studio and local FFmpeg preparation pipeline | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
 | 5 | Local tus resumable creator uploads and quarantine receipts | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
-| **6** | **Holochain agent-authored unreviewed video catalogue proposals** | [PR #6](https://github.com/ConorTttttt/Holochain_Video/pull/6) |
+| 6 | Holochain agent-authored unreviewed video catalogue proposals | [PR #6](https://github.com/ConorTttttt/Holochain_Video/pull/6) |
+| **7** | **Independent rights reviewer governance and signed findings (no public playback)** | [PR #7](https://github.com/ConorTttttt/Holochain_Video/pull/7) |
 
 The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
+
+## Sprint 7 — governed independent rights review
+
+The video catalogue DNA now accepts **reviewer-authored immutable findings** only from an explicitly configured DNA-level allowlist. The allowlist is **empty by default**, so no review writes are permitted unless the DNA is intentionally configured before packaging. A review is not a legal licence, verified media package, public-playback grant or export file. The browser exposes a read-only inspector and authorised review form alongside catalogue proposals; see [SPRINT-07.md](SPRINT-07.md). Sprint 7 also repairs CI issues inherited from Sprint 6.
 
 ## Sprint 6 — Holochain-signed catalogue proposals
 

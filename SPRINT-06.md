@@ -32,7 +32,7 @@ Requires Rust and `wasm32-unknown-unknown` target, plus Holochain 0.7-compatible
 ```bash
 rustup target add wasm32-unknown-unknown
 cargo test --manifest-path dna/video_catalogue/Cargo.toml
-cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+RUSTFLAGS='--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
 hc dna pack dna/video_catalogue/workdir
 hc app pack dna/video_catalogue/workdir
 ```

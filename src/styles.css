@@ -165,3 +165,10 @@ h2 { letter-spacing: -.045em; }
 .catalogue-record code { color: #aedade; font-size: 10px; overflow-wrap: anywhere; }
 .catalogue-result { border: 1px solid #3c725f; background: #153a31; padding: 12px; margin: 13px 0; border-radius: 8px; font-size: 12px; overflow-wrap: anywhere; }
 .catalogue-lab .studio-field input[type="password"] { font-family: monospace; }
+
+.rights-review { margin-top: 20px; }
+.rights-review .studio-columns { margin: 18px 0 8px; }
+.rights-review .studio-columns > div { min-width: 0; padding: 8px; }
+.rights-review .studio-columns h3 { margin-top: 12px; }
+.rights-review .studio-field input[type="text"] { font-family: monospace; }
+.rights-review .catalogue-record code { word-break: break-all; }
