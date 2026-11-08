@@ -60,8 +60,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: devPort,
     strictPort: true,
-    proxy: {
-      ...(moq ? {
+    ...((moq || ingest) ? {
+      proxy: {
+        ...(moq ? {
         '/moq-lab': {
           target: 'http://127.0.0.1:4480',
           changeOrigin: true,
@@ -92,8 +93,9 @@ export default defineConfig({
           changeOrigin: true,
           rewrite: (path: string) => path.replace(/^\/ingest-lab/, '')
         }
-      } : {})
-    }
+        } : {})
+      }
+    } : {})
   },
   build: { outDir: 'dist' }
 });
