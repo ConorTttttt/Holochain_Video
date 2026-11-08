@@ -2,7 +2,7 @@
 // Dev-only, non-destructive-first capability grant rotation for an EXISTING
 // video_catalogue cell. No agent generation, app install or DNA migration.
 // Default is an audit. --apply authorises the new grant and revokes ONLY the
-// grant whose secret and signer match the old private file.
+// grant assigned to the old signing key, checked uniquely by action hash.
 import { AdminWebsocket, CellType, encodeHashToBase64, getSigningCredentials, setSigningCredentials } from '@holochain/client';
 import { promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,21 +24,38 @@ const isSame = (a,b) => a && b && a.length === b.length &&
 const equalCell = (a,b) => Array.isArray(a) && Array.isArray(b) &&
   a.length===2 && b.length===2 && a.every((v,i)=>b64(v)===b64(b[i]));
 
+// Holochain 0.7's ListCapabilityGrants deliberately returns a DESENSITIZED
+// grant: no cap secret is sent to Admin API clients. Match the existing
+// signing-key assignee instead, and require exactly one active grant for that
+// signer+cell+tag. Never guess an action hash on an ambiguous match.
+export class GrantAuditError extends Error {
+  constructor(code) { super(code); this.name='GrantAuditError'; this.code=code; }
+}
 export function findOldGrant(groups, cellId, oldCredentials) {
+  if (!Array.isArray(groups)) throw new GrantAuditError('unexpected_grant_listing');
   const matches=[];
-  for (const [cell, grants] of groups) {
-    if (!equalCell(cell, cellId)) continue;
+  for (const group of groups) {
+    if (!Array.isArray(group) || group.length!==2 || !Array.isArray(group[1])) {
+      throw new GrantAuditError('unexpected_grant_listing');
+    }
+    const [cell,grants]=group;
+    if (!equalCell(cell,cellId)) continue;
     for (const item of grants) {
-      const grant=item.cap_grant;
-      if (item.revoked_at || grant?.access?.type!=='assigned' ||
-          grant.tag!=='zome-call-signing-key') continue;
-      if (!isSame(grant.access.value?.secret, oldCredentials.capSecret)) continue;
-      const keys=grant.access.value?.assignees ?? [];
-      if (!keys.some(k=>isSame(k,oldCredentials.signingKey))) continue;
+      const grant=item?.cap_grant;
+      const access=grant?.access; // 0.7.0: CapAccessInfo (secret omitted)
+      if (item?.revoked_at != null || grant?.tag!=='zome-call-signing-key' ||
+          access?.type!=='assigned') continue;
+      const assignees=access.value?.assignees;
+      if (!Array.isArray(assignees) ||
+          !assignees.some(key=>isSame(key,oldCredentials.signingKey))) continue;
+      if (!(item.action_hash instanceof Uint8Array) || item.action_hash.length!==39) {
+        throw new GrantAuditError('invalid_action_hash');
+      }
       matches.push(item);
     }
   }
-  if (matches.length!==1) throw new Error('Expected exactly one active matching grant; refusing ambiguous rotation.');
+  if (!matches.length) throw new GrantAuditError('no_active_signing_key_match');
+  if (matches.length!==1) throw new GrantAuditError('ambiguous_signing_key_match');
   return matches[0];
 }
 
@@ -71,8 +88,10 @@ export async function rotate({ adminPort, input, output, apply=false }) {
       throw new Error('Auth file belongs to a different installed cell.');
     }
     stage='capability grant audit';
+    // Holochain 0.7.0 has an include_revoked:false listing bug; include all
+    // entries and filter revoked_at locally. Never match by cap secret: absent.
     const oldGrant=findOldGrant(
-      await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:false}),
+      await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:true}),
       cell, old.credentials
     );
     if (!apply) return {audited:true,rotated:false,agent:old.cellId[1]};
@@ -100,9 +119,9 @@ export async function rotate({ adminPort, input, output, apply=false }) {
     await catalogueZomeCall(conn,'my_video_proposals',null);
     stage='revoke matched old grant';
     await admin.revokeZomeCallCapability({cell_id:cell,action_hash:oldGrant.action_hash});
-    const after=await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:false});
+    const after=await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:true});
     if (after.some(([id,grants])=>equalCell(id,cell) && grants.some(
-      x=>isSame(x.action_hash,oldGrant.action_hash)))) {
+      x=>x.revoked_at == null && isSame(x.action_hash,oldGrant.action_hash)))) {
       throw new Error('Old grant still active after revocation.');
     }
     stage='verify old credentials fail';
@@ -118,6 +137,9 @@ export async function rotate({ adminPort, input, output, apply=false }) {
     return {audited:true,rotated:true,agent:old.cellId[1],output};
   } catch(error) {
     // Do not print e.message: real conductor errors can contain the cap secret.
+    if (error instanceof GrantAuditError) {
+      throw new Error('Rotation audit: '+error.code+'. No credentials displayed.');
+    }
     throw new Error('Rotation stopped during '+stage+'. No secret values printed. '+
       (stage==='preflight' ? 'Check arguments/private file permissions.' :
        'Inspect locally; if a new file exists, keep it safely until resolved.'));
