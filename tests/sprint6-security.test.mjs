@@ -42,28 +42,35 @@ network:
   } finally {rmSync(root,{recursive:true,force:true});}
 });
 
-test('Holochain 0.7 grant audit handles secret-free listing and requires unique active signer', async () => {
+test('Holochain 0.7.0 grant audit matches actual desensitized CapAccessInfo, not grant input shape', async () => {
   const dna=await fakeDnaHash(3),agent=await fakeAgentPubKey(4);
   const signingKey=await fakeAgentPubKey(5);
   const otherSigner=await fakeAgentPubKey(6);
   const credentials={capSecret:new Uint8Array(64).fill(7),signingKey};
-  // Admin API desensitizes CapAccessInfo. Secret is NEVER returned and
-  // cannot be matched as the previous rotation tool attempted.
+  // Holochain 0.7.0: secrets are redacted and CapAccessInfo is a struct:
+  // {access_type: 'Assigned', assignees: [AgentPubKey]}. Not the input
+  // CapAccess enum's {type:'assigned', value:{secret, assignees}}.
   const old={cap_grant:{tag:'zome-call-signing-key',
-    access:{type:'assigned',value:{assignees:[signingKey]}},
+    access:{access_type:'Assigned',assignees:[signingKey]},
     functions:{type:'all'}},action_hash:new Uint8Array(39).fill(10)};
   const unrelated={...old,cap_grant:{...old.cap_grant,access:{
-    type:'assigned',value:{assignees:[otherSigner]}}}};
+    access_type:'Assigned',assignees:[otherSigner]}}};
   assert.equal(findOldGrant([[[dna,agent],[unrelated,old]]],[dna,agent],credentials),old);
-  const bareArrayAccess={...old,cap_grant:{...old.cap_grant,access:{
-    type:'assigned',value:[signingKey]}}};
-  assert.equal(findOldGrant([[[dna,agent],[bareArrayAccess]]],[dna,agent],credentials),bareArrayAccess);
   assert.equal(findOldGrant([[[dna,agent],[{...old,revoked_at:123},old]]],[dna,agent],credentials),old);
   assert.throws(()=>findOldGrant([[[dna,agent],[old,old]]],[dna,agent],credentials),/ambiguous_signing_key_match/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,revoked_at:123}]]],[dna,agent],credentials),/no_active_signing_key_match/);
   assert.throws(()=>findOldGrant([[[dna,agent],[unrelated]]],[dna,agent],credentials),/no_active_signing_key_match/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,action_hash:new Uint8Array(10)}]]],[dna,agent],credentials),/invalid_action_hash/);
   assert.throws(()=>findOldGrant({},[dna,agent],credentials),/unexpected_grant_listing/);
+  assert.throws(()=>findOldGrant([[[dna,agent],[{...old,cap_grant:{
+    ...old.cap_grant,access:{type:'assigned',value:{secret:credentials.capSecret,assignees:[signingKey]}}
+  }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
+  assert.throws(()=>findOldGrant([[[dna,agent],[{...old,cap_grant:{
+    ...old.cap_grant,access:{access_type:'Transferable',assignees:[signingKey]}
+  }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
+  assert.throws(()=>findOldGrant([[[dna,agent],[{...old,cap_grant:{
+    ...old.cap_grant,tag:'another-grant'
+  }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
 });
 
 test('upload audit identifies only hash-matching Nov 8 synthetic fixtures without touching files', async () => {
