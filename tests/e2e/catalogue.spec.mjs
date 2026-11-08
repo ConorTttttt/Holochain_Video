@@ -35,7 +35,7 @@ test('catalogue CSP permits Holochain WebAssembly compilation but forbids JavaSc
   const wasm = await page.evaluate(async () => {
     const emptyModule = new Uint8Array([0,97,115,109,1,0,0,0]);
     const compiled = await WebAssembly.instantiate(emptyModule);
-    return compiled instanceof WebAssembly.Instance;
+    return compiled.instance instanceof WebAssembly.Instance;
   });
   expect(wasm).toBe(true);
   // wasm-unsafe-eval is narrower than unsafe-eval; dynamic JS evaluation
