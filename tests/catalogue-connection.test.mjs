@@ -48,7 +48,7 @@ test('missing role closes connection and missing token is refused', async () => 
   let closed=false;
   await assert.rejects(()=>connectVideoCatalogue({
     port:'65001',token:'secret-token',
-    connect:async()=>({appInfo:async()=>({cell_info:{}}),client:{close:async()=>{closed=true;}}})
+    connect:async()=>({appInfo:async()=>({installed_app_id:'video_catalogue',cell_info:{}}),client:{close:async()=>{closed=true;}}})
   }),/role/);
   assert.equal(closed,true);
   await assert.rejects(()=>connectVideoCatalogue({port:'65001',token:'x',connect:async()=>{throw Error('never');}}),/token/);
