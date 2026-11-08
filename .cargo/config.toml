@@ -4,4 +4,6 @@
 # attempts to use getrandom: only Holochain host APIs may supply randomness.
 # Never use wasm_js/wasm-bindgen here (not supported by the Holochain guest).
 [target.wasm32-unknown-unknown]
-rustflags = ['--cfg', 'getrandom_backend="unsupported"']
+# HDI/HDK zomes import __hc__ host functions supplied by the Holochain conductor.
+# Do not use the resulting WASM in a generic browser or untrusted WASM host.
+rustflags = ['--cfg', 'getrandom_backend="unsupported"', '-C', 'link-arg=--import-undefined']
