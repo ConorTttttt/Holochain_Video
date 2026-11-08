@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Player, type MediaSource } from './Player';
 import { LiveLab } from './LiveLab';
+import { CreatorStudio } from './CreatorStudio';
 import { createLocalSource, demoSource, parseRemoteSource } from './core/source';
 
 export function App() {
   const [source, setSource] = useState<MediaSource | null>(null);
-  const [view, setView] = useState<'vod' | 'live'>('vod');
+  const [view, setView] = useState<'vod' | 'live' | 'studio'>('vod');
   const [url, setUrl] = useState('');
   const [format, setFormat] = useState<'auto' | 'hls' | 'file'>('auto');
   const [message, setMessage] = useState('');
@@ -50,20 +51,27 @@ export function App() {
   return <div className="shell">
     <aside className="sidebar">
       <div className="logo"><span className="logo-symbol">H</span><span>Holochain<br/><strong>Video</strong></span></div>
-      <div className="sidebar-label">SPRINT 03</div>
+      <div className="sidebar-label">SPRINT 04</div>
       <button type="button" className={'sidebar-link ' + (view === 'vod' ? 'nav-current' : '')}
         onClick={() => setView('vod')} aria-pressed={view === 'vod'}>▶ &nbsp; On-demand HLS</button>
       <button type="button" className={'sidebar-link ' + (view === 'live' ? 'nav-current' : '')}
         onClick={() => setView('live')} aria-pressed={view === 'live'}>◉ &nbsp; MOQ live lab</button>
-      <div className="sidebar-note">HLS for on-demand films. A separate local-only MoQ/QUIC live-video integration. Audio and public deployment come later.</div>
+      <button type="button" className={'sidebar-link ' + (view === 'studio' ? 'nav-current' : '')}
+        onClick={() => setView('studio')} aria-pressed={view === 'studio'}>▣ &nbsp; Creator Studio</button>
+      <div className="sidebar-note">Sprint 4 adds local creator preparation and rights-aware drafts. VOD and MoQ live-video paths remain separate.</div>
       <div className="sidebar-bottom">WINDOWS + WEB<br/>VIDEO FIRST</div>
     </aside>
     <main className="content">
       <header className="topbar"><div><span className="eyebrow">Development workspace</span>
-          <h1>{view === 'live' ? 'MoQ live video laboratory' : 'Video playback laboratory'}</h1></div>
-        <span className="chip">Sprint 3 · HLS + MoQ</span>
+          <h1>{view === 'live' ? 'MoQ live video laboratory' : view === 'studio' ? 'Creator Studio' : 'Video playback laboratory'}</h1></div>
+        <span className="chip">Sprint 4 · Creator preparation</span>
       </header>
-      {view === 'live' ? <LiveLab /> : <>
+      <nav className="mobile-sections" aria-label="Development sections">
+        <button type="button" aria-pressed={view === 'vod'} onClick={() => setView('vod')}>On-demand</button>
+        <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>MOQ live</button>
+        <button type="button" aria-pressed={view === 'studio'} onClick={() => setView('studio')}>Creator Studio</button>
+      </nav>
+      {view === 'live' ? <LiveLab /> : view === 'studio' ? <CreatorStudio /> : <>
       <section className="welcome">
         <div>
           <span className="eyebrow accent">VIDEO PLATFORM FOUNDATION</span>
@@ -112,7 +120,7 @@ export function App() {
         </aside>
       </div>
       </>}
-      <footer className="site-footer">Holochain Video · HLS on-demand + real local MoQ live-video bridge · No music application modifications</footer>
+      <footer className="site-footer">Holochain Video · HLS VOD + local MoQ live-video lab + unpublished Creator Studio · No music application modifications</footer>
     </main>
   </div>;
 }

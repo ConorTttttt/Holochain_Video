@@ -6,3 +6,5 @@ public/vod-test/
 *.tsbuildinfo
 .DS_Store
 coverage/
+creator-packages/
+.holo-video-staging-*/

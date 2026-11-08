@@ -1,0 +1,16 @@
+{
+  "schema": "holochain-video.creator-draft.v1",
+  "status": "draft",
+  "title": "Synthetic video test",
+  "creator": "Holochain Video Test",
+  "description": "Original synthetic FFmpeg-generated test pattern and audio.",
+  "offerIntent": "free",
+  "rights": {
+    "basis": "original",
+    "licenseRef": "",
+    "confirmOwnershipOrLicense": true,
+    "mayStream": true,
+    "mayTranscode": true,
+    "mayExport": false
+  }
+}
