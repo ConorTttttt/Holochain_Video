@@ -12,7 +12,18 @@ const origin = 'http://127.0.0.1:5173';
 const base = 'http://127.0.0.1:4785';
 let service;
 
+async function healthy() {
+  try { return (await fetch(base + '/health', { signal: AbortSignal.timeout(500) })).ok; }
+  catch { return false; }
+}
 async function start() {
+  // The service port is fixed. If a developer `npm run dev:ingest` is already
+  // listening, the spawned child cannot bind and every request would silently
+  // hit the REAL service (writing test uploads into the real quarantine store
+  // and failing later with ENOENT in this test's temp raw/ directory).
+  if (await healthy()) {
+    throw new Error('Port 4785 is already served by another creator-ingest (e.g. npm run dev:ingest). Stop it before running test:ingest.');
+  }
   service = spawn(process.execPath, ['server/creator-ingest.mjs'], {
     cwd: process.cwd(),
     env: { ...process.env, HOLO_VIDEO_UPLOAD_HOME: home },
@@ -38,6 +49,7 @@ async function stop() {
     new Promise(resolve => child.once('exit', resolve)),
     pause(3000).then(() => child.kill('SIGKILL'))
   ]);
+  for (let i = 0; i < 30 && await healthy(); i++) await pause(100);
 }
 before(start);
 after(async () => { await stop(); rmSync(home, { recursive:true, force:true }); });
