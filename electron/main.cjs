@@ -87,8 +87,6 @@ function createWindow(origin) {
 }
 
 app.whenReady().then(async () => {
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  session.defaultSession.setPermissionCheckHandler(() => false);
   let origin;
   if (devURL) {
     const url = new URL(devURL);
@@ -104,6 +102,50 @@ app.whenReady().then(async () => {
     });
     origin = 'http://127.0.0.1:' + originServer.address().port + '/';
   }
+  // Allow HTML fullscreen only for the trusted application origin.
+  // All other permissions remain denied.
+  const appOrigin = new URL(origin).origin;
+
+  function allowFullscreen(contents, permission, requestingUrl) {
+    if (permission !== 'fullscreen' || !contents || contents.isDestroyed()) {
+      return false;
+    }
+
+    try {
+      const currentOrigin = new URL(contents.getURL()).origin;
+
+      if (currentOrigin !== appOrigin) {
+        return false;
+      }
+
+      if (requestingUrl && new URL(requestingUrl).origin !== appOrigin) {
+        return false;
+      }
+
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  session.defaultSession.setPermissionRequestHandler(
+    (contents, permission, callback, details) => {
+      callback(
+        allowFullscreen(contents, permission, details?.requestingUrl) &&
+        details?.isMainFrame !== false
+      );
+    }
+  );
+
+  session.defaultSession.setPermissionCheckHandler(
+    (contents, permission, requestingOrigin, details) => {
+      return (
+        allowFullscreen(contents, permission, requestingOrigin) &&
+        details?.isMainFrame !== false
+      );
+    }
+  );
+
   createWindow(origin);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(origin);
