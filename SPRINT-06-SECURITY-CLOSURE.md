@@ -70,33 +70,83 @@ npm run catalogue:uploads-audit -- \\
 
 Replace the placeholders with the actual 32-character hexadecimal IDs, not descriptions. The tool refuses missing, extra, mismatched or altered candidates, and moves files (including optional tus metadata) into a **private recoverable trash directory** under the store. It does not delete files irreversibly. Restart your app after inspecting the move. Do not clear trash until you are certain none of those videos is needed.
 
-## Gate 4: Real two-agent authority test on a **separate mem sandbox only**
+## Gate 4: Real two-agent authority test on a **separate disconnected sandbox only**
 
-The genuine sandbox may be networked with public dev bootstrap/relay. **Never run this test against port 65000/65001 or an existing installed app.** The two-agent script refuses those ports and a conductor that already has apps or App interfaces; it also refuses explicit external bootstrap/relay URLs. It creates permanent synthetic DHT actions, so use a genuinely disposable in-memory network sandbox.
+**IMPORTANT, Holochain 0.7:** `hc sandbox create network mem` is NOT sufficient to prove disconnection. On this version the generated conductor network config may still have *public* default bootstrap and iroh relay URLs. The harness now **refuses** to create test records unless both URLs are pinned to the unreachable loopback endpoint `http://127.0.0.1:9/` and there are no advanced transport overrides. The test makes immutable synthetic records. **Never run it against the real sandbox or port 65000/65001.**
 
-Terminal A:
-
-```bash
-mkdir -p "$HOME/.local/share/holochain-video/catalogue-security-test"
-cd "$HOME/.local/share/holochain-video/catalogue-security-test"
-hc sandbox create network mem
-hc sandbox --force-admin-ports 65200 run
-```
-
-In terminal B, after ensuring the conductor is up and the app bundle exists:
+### Terminal A — build the existing catalogue hApp if necessary
 
 ```bash
 cd /mnt/holochain/hv-sprint6-authfix-review
-npm run catalogue:two-agent -- \\
-  --admin 65200 --app 65201 \\
-  --sandbox "$HOME/.local/share/holochain-video/catalogue-security-test" \\
-  --happ "$PWD/dna/video_catalogue/workdir/video_catalogue.happ" \\
+test -s dna/video_catalogue/workdir/video_catalogue.happ || {
+  cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+  hc dna pack dna/video_catalogue/workdir
+  hc app pack dna/video_catalogue/workdir
+}
+```
+
+### Terminal A — create a brand-new, dedicated local sandbox
+
+```bash
+umask 077
+TEST_DIR="$(mktemp -d "$HOME/.local/share/holochain-video/catalogue-security-test-XXXXXXXX")"
+export TEST_DIR
+echo "Throwaway sandbox workdir: $TEST_DIR"
+cd "$TEST_DIR"
+hc sandbox create --root "$TEST_DIR" --directories isolated network mem
+```
+
+**Before starting the test conductor**, replace the Holochain defaults with a disconnected localhost-only bootstrap and relay. This does not modify any existing sandbox.
+
+```bash
+node --input-type=module <<'EOF'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { assertOfflineCatalogueTestNetwork } from '/mnt/holochain/hv-sprint6-authfix-review/scripts/catalogue-test-network.mjs';
+
+const dir=resolve(process.env.TEST_DIR);
+const roots=readFileSync(join(dir,'.hc'),'utf8').trim().split(/\r?\n/).filter(Boolean);
+if (roots.length!==1 || resolve(roots[0])!==join(dir,'isolated')) {
+  throw Error('Refusing ambiguous or unexpected throwaway sandbox');
+}
+const file=join(roots[0],'conductor-config.yaml');
+let yaml=readFileSync(file,'utf8');
+for (const key of ['bootstrap_url','relay_url']) {
+  const re=new RegExp('^(\\s{2,}'+key+':\\s*).*$', 'gm');
+  if ([...yaml.matchAll(re)].length!==1) throw Error('Ambiguous '+key+' in throwaway config');
+  yaml=yaml.replace(re, (_line,prefix)=>prefix+"'http://127.0.0.1:9/'");
+}
+assertOfflineCatalogueTestNetwork(yaml);
+writeFileSync(file,yaml,{mode:0o600});
+console.log('PASS: throwaway sandbox uses unreachable localhost bootstrap and relay.');
+EOF
+```
+
+Confirm no local service is listening on port 9, then start the throwaway conductor:
+
+```bash
+ss -ltnp | grep -E ':9\\b' && { echo 'Unexpected local service on port 9'; exit 1; }
+hc sandbox --force-admin-ports 65200 run
+```
+
+Leave it running. Its generated registry is under the new `TEST_DIR`, not the real catalogue sandbox.
+
+### Terminal B — run the genuine two-agent test
+
+Use the **actual directory printed by Terminal A** in place of `/path/from-terminal-A`:
+
+```bash
+cd /mnt/holochain/hv-sprint6-authfix-review
+npm run catalogue:two-agent -- \
+  --admin 65200 --app 65201 \
+  --sandbox "/path/from-terminal-A" \
+  --happ "$PWD/dna/video_catalogue/workdir/video_catalogue.happ" \
   --ack-throwaway-mem-network
 ```
 
-The script requires an **empty throwaway conductor**, then installs two independent agents under separate local app IDs using the same DNA. It tests both signed identities, creates two synthetic unreviewed proposals, attempts a publisher/rights/status spoof in Agent B's request and confirms the zome ignores the spoof, and confirms the agents' own-proposal lists do not include each other's actions. A proposal is **public metadata**; this is an identity/integrity test, not a confidentiality test.
+The harness requires an **empty** throwaway conductor with no existing App interfaces and only the explicitly disconnected network endpoints. It then installs two synthetic agents under separate app IDs using the same DNA. It checks signed identities, creates two synthetic unreviewed proposals, attempts publisher/rights/status spoofing, and verifies that each agent's own-proposal list contains only their own actions. A proposal is **public metadata**: this test verifies app-level identities and unreviewed/proposal flags, **not** encrypted metadata, playback rights enforcement, external network partitioning or general production security.
 
-If the test passes, stop only this throwaway conductor. Do not delete the real catalogue sandbox.
+After the test, stop only the throwaway conductor with Ctrl+C. Do not delete or recreate the real catalogue sandbox.
 
 ## CI and acceptance
 
