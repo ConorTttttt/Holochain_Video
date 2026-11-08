@@ -3,11 +3,12 @@ import { Player, type MediaSource } from './Player';
 import { LiveLab } from './LiveLab';
 import { CreatorStudio } from './CreatorStudio';
 import { CatalogueLab } from './CatalogueLab';
+import { ViewerExperience } from './ViewerExperience';
 import { createLocalSource, demoSource, parseRemoteSource } from './core/source';
 
 export function App() {
   const [source, setSource] = useState<MediaSource | null>(null);
-  const [view, setView] = useState<'vod' | 'live' | 'studio' | 'catalogue'>('vod');
+  const [view, setView] = useState<'viewer' | 'vod' | 'live' | 'studio' | 'catalogue'>('viewer');
   const [url, setUrl] = useState('');
   const [format, setFormat] = useState<'auto' | 'hls' | 'file'>('auto');
   const [message, setMessage] = useState('');
@@ -52,30 +53,34 @@ export function App() {
   return <div className="shell">
     <aside className="sidebar">
       <div className="logo"><span className="logo-symbol">H</span><span>Holochain<br/><strong>Video</strong></span></div>
-      <div className="sidebar-label">SPRINT 07</div>
+      <div className="sidebar-label">WATCH</div>
+      <button type="button" className={'sidebar-link ' + (view === 'viewer' ? 'nav-current' : '')}
+        onClick={() => setView('viewer')} aria-pressed={view === 'viewer'}>◈ &nbsp; Discover</button>
       <button type="button" className={'sidebar-link ' + (view === 'vod' ? 'nav-current' : '')}
-        onClick={() => setView('vod')} aria-pressed={view === 'vod'}>▶ &nbsp; On-demand HLS</button>
+        onClick={() => setView('vod')} aria-pressed={view === 'vod'}>▶ &nbsp; Playback lab</button>
       <button type="button" className={'sidebar-link ' + (view === 'live' ? 'nav-current' : '')}
         onClick={() => setView('live')} aria-pressed={view === 'live'}>◉ &nbsp; MOQ live lab</button>
+      <div className="sidebar-label sidebar-subgroup">CREATE &amp; REVIEW</div>
       <button type="button" className={'sidebar-link ' + (view === 'studio' ? 'nav-current' : '')}
         onClick={() => setView('studio')} aria-pressed={view === 'studio'}>▣ &nbsp; Creator Studio</button>
       <button type="button" className={'sidebar-link ' + (view === 'catalogue' ? 'nav-current' : '')}
         onClick={() => setView('catalogue')} aria-pressed={view === 'catalogue'}>✎ &nbsp; Catalogue proposals</button>
-      <div className="sidebar-note">Sprint 4 adds local creator preparation and rights-aware drafts. VOD and MoQ live-video paths remain separate.</div>
+      <div className="sidebar-note">Viewer discovery uses synthetic demo fixtures only. Real creator uploads remain quarantined and unavailable for public playback.</div>
       <div className="sidebar-bottom">WINDOWS + WEB<br/>VIDEO FIRST</div>
     </aside>
     <main className="content">
-      <header className="topbar"><div><span className="eyebrow">Development workspace</span>
-          <h1>{view === 'live' ? 'MoQ live video laboratory' : view === 'studio' ? 'Creator Studio' : view === 'catalogue' ? 'Signed catalogue proposals' : 'Video playback laboratory'}</h1></div>
-        <span className="chip">Sprint 7 · Independent review</span>
+      <header className="topbar"><div><span className="eyebrow">{view === 'viewer' ? 'Holochain Video · Viewer preview' : 'Development workspace'}</span>
+          <h1>{view === 'viewer' ? 'Discover & watch' : view === 'live' ? 'MoQ live video laboratory' : view === 'studio' ? 'Creator Studio' : view === 'catalogue' ? 'Signed catalogue proposals' : 'Video playback laboratory'}</h1></div>
+        <span className="chip">{view === 'viewer' ? 'Demo catalogue · No public releases' : 'Technical workspace'}</span>
       </header>
       <nav className="mobile-sections" aria-label="Development sections">
-        <button type="button" aria-pressed={view === 'vod'} onClick={() => setView('vod')}>On-demand</button>
+        <button type="button" aria-pressed={view === 'viewer'} onClick={() => setView('viewer')}>Discover</button>
+        <button type="button" aria-pressed={view === 'vod'} onClick={() => setView('vod')}>Playback lab</button>
         <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>MOQ live</button>
         <button type="button" aria-pressed={view === 'studio'} onClick={() => setView('studio')}>Creator Studio</button>
         <button type="button" aria-pressed={view === 'catalogue'} onClick={() => setView('catalogue')}>Catalogue proposals</button>
       </nav>
-      {view === 'live' ? <LiveLab /> : view === 'studio' ? <CreatorStudio /> : view === 'catalogue' ? <CatalogueLab /> : <>
+      {view === 'viewer' ? <ViewerExperience /> : view === 'live' ? <LiveLab /> : view === 'studio' ? <CreatorStudio /> : view === 'catalogue' ? <CatalogueLab /> : <>
       <section className="welcome">
         <div>
           <span className="eyebrow accent">VIDEO PLATFORM FOUNDATION</span>
@@ -124,7 +129,7 @@ export function App() {
         </aside>
       </div>
       </>}
-      <footer className="site-footer">Holochain Video · HLS VOD · MoQ live lab · local Creator Studio · unreviewed Holochain catalogue proposals</footer>
+      <footer className="site-footer">Holochain Video · Viewer preview contains only synthetic media · Creator uploads and review proposals are not publicly playable</footer>
     </main>
   </div>;
 }
