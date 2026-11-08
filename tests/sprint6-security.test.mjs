@@ -78,7 +78,7 @@ test('Holochain 0.7.0 grant audit matches actual desensitized CapAccessInfo, not
   }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,cap_grant:{
     ...old.cap_grant,access:{access_type:'Transferable',assignees:[signingKey]}
-  }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
+  }}]]],[dna,agent],credentials),/matching_signer_unrecognised_access_type/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,cap_grant:{
     ...old.cap_grant,tag:'another-grant'
   }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
