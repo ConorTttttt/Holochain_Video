@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+// Dev-only, non-destructive-first capability grant rotation for an EXISTING
+// video_catalogue cell. No agent generation, app install or DNA migration.
+// Default is an audit. --apply authorises the new grant and revokes ONLY the
+// grant whose secret and signer match the old private file.
+import { AdminWebsocket, CellType, encodeHashToBase64, getSigningCredentials, setSigningCredentials } from '@holochain/client';
+import { promises as fs } from 'node:fs';
+import { resolve } from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { parseCatalogueAuthFile } from '../src/core/catalogue-auth.js';
+import { connectVideoCatalogue, catalogueZomeCall, closeVideoCatalogue } from '../src/core/catalogue-connection.js';
+
+const APP = 'video_catalogue';
+const ORIGIN = 'http://127.0.0.1:5173';
+const FUNCTIONS = {type:'listed',value:[
+  ['video_catalogue','my_agent_key'],
+  ['video_catalogue','my_video_proposals'],
+  ['video_catalogue','submit_video_proposal']
+]};
+const b64 = x => Buffer.from(x).toString('base64');
+const isSame = (a,b) => a && b && a.length === b.length &&
+  timingSafeEqual(Buffer.from(a),Buffer.from(b));
+const equalCell = (a,b) => Array.isArray(a) && Array.isArray(b) &&
+  a.length===2 && b.length===2 && a.every((v,i)=>b64(v)===b64(b[i]));
+
+export function findOldGrant(groups, cellId, oldCredentials) {
+  const matches=[];
+  for (const [cell, grants] of groups) {
+    if (!equalCell(cell, cellId)) continue;
+    for (const item of grants) {
+      const grant=item.cap_grant;
+      if (item.revoked_at || grant?.access?.type!=='assigned' ||
+          grant.tag!=='zome-call-signing-key') continue;
+      if (!isSame(grant.access.value?.secret, oldCredentials.capSecret)) continue;
+      const keys=grant.access.value?.assignees ?? [];
+      if (!keys.some(k=>isSame(k,oldCredentials.signingKey))) continue;
+      matches.push(item);
+    }
+  }
+  if (matches.length!==1) throw new Error('Expected exactly one active matching grant; refusing ambiguous rotation.');
+  return matches[0];
+}
+
+export async function rotate({ adminPort, input, output, apply=false }) {
+  let stage='preflight', admin, conn;
+  try {
+    if (!Number.isInteger(adminPort) || adminPort<1024 || adminPort>65535) throw new Error('Invalid admin port.');
+    if (resolve(input)===resolve(output)) throw new Error('Output must be a new file.');
+    const stat=await fs.lstat(input);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size>16384 || (stat.mode & 0o077)) {
+      throw new Error('Input must be a private ordinary file, no larger than 16 KiB.');
+    }
+    const original=JSON.parse(await fs.readFile(input,'utf8'));
+    const old=parseCatalogueAuthFile(original);
+    try { await fs.lstat(output); throw new Error('Output exists: choose a fresh filename.'); }
+    catch(e){if(e.code!=='ENOENT')throw e;}
+    stage='admin connection';
+    admin=await AdminWebsocket.connect({
+      url:new URL('ws://127.0.0.1:'+adminPort),
+      wsClientOptions:{origin:ORIGIN}
+    });
+    const apps=await admin.listApps({});
+    const app=apps.find(a=>a.installed_app_id===APP);
+    if (!app || apps.filter(a=>a.installed_app_id===APP).length!==1) {
+      throw new Error('Expected one installed catalogue app.');
+    }
+    const cell=app.cell_info?.video_catalogue?.find(c=>c.type===CellType.Provisioned)?.value?.cell_id;
+    if (!cell || old.cellId[0]!==encodeHashToBase64(cell[0]) ||
+        old.cellId[1]!==encodeHashToBase64(cell[1])) {
+      throw new Error('Auth file belongs to a different installed cell.');
+    }
+    stage='capability grant audit';
+    const oldGrant=findOldGrant(
+      await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:false}),
+      cell, old.credentials
+    );
+    if (!apply) return {audited:true,rotated:false,agent:old.cellId[1]};
+    stage='new signing grant';
+    // A fresh signing key + secret, scoped to the three catalogue functions.
+    await admin.authorizeSigningCredentials(cell,FUNCTIONS);
+    const fresh=await getSigningCredentials(cell);
+    if (!fresh || isSame(fresh.capSecret,old.credentials.capSecret) ||
+        isSame(fresh.signingKey,old.credentials.signingKey)) {
+      throw new Error('Fresh grant must have a distinct signer and secret.');
+    }
+    const issued=await admin.issueAppAuthenticationToken({
+      installed_app_id:APP,expiry_seconds:3600,single_use:false
+    });
+    const next={...original,token:issued.token,credentials:{
+      capSecret:b64(fresh.capSecret),signingKey:b64(fresh.signingKey),
+      keyPair:{publicKey:b64(fresh.keyPair.publicKey),privateKey:b64(fresh.keyPair.privateKey)}
+    }};
+    const newBundle=parseCatalogueAuthFile(next);
+    stage='save replacement credentials';
+    await fs.writeFile(output,JSON.stringify(next,null,2)+'\n',{mode:0o600,flag:'wx'});
+    // The output is durable BEFORE the old grant is revoked.
+    stage='verify replacement signing';
+    conn=await connectVideoCatalogue({port:old.port,token:newBundle.token,authBundle:newBundle});
+    await catalogueZomeCall(conn,'my_video_proposals',null);
+    stage='revoke matched old grant';
+    await admin.revokeZomeCallCapability({cell_id:cell,action_hash:oldGrant.action_hash});
+    const after=await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:false});
+    if (after.some(([id,grants])=>equalCell(id,cell) && grants.some(
+      x=>isSame(x.action_hash,oldGrant.action_hash)))) {
+      throw new Error('Old grant still active after revocation.');
+    }
+    stage='verify old credentials fail';
+    let oldRejected=false;
+    try {
+      setSigningCredentials(cell,old.credentials);
+      await catalogueZomeCall(conn,'my_agent_key',null);
+    } catch { oldRejected=true; }
+    finally { setSigningCredentials(cell,newBundle.credentials); }
+    if (!oldRejected) throw new Error('Old signing credentials unexpectedly still work.');
+    stage='verify replacement still works';
+    await catalogueZomeCall(conn,'my_agent_key',null);
+    return {audited:true,rotated:true,agent:old.cellId[1],output};
+  } catch(error) {
+    // Do not print e.message: real conductor errors can contain the cap secret.
+    throw new Error('Rotation stopped during '+stage+'. No secret values printed. '+
+      (stage==='preflight' ? 'Check arguments/private file permissions.' :
+       'Inspect locally; if a new file exists, keep it safely until resolved.'));
+  } finally {
+    if(conn) await closeVideoCatalogue(conn).catch(()=>{});
+    if(admin) await admin.client.close().catch(()=>{});
+  }
+}
+
+if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+  (async()=>{
+    const argv=process.argv.slice(2);
+    const opts={};let apply=false;
+    for(let i=0;i<argv.length;i++){
+      const k=argv[i];if(k==='--apply'){apply=true;continue;}
+      if(!['--admin','--input','--output'].includes(k)||!argv[i+1]||opts[k])
+        throw new Error('Usage: npm run catalogue:grant-rotate -- --admin 65000 --input OLD.json --output NEW.json [--apply]');
+      opts[k]=argv[++i];
+    }
+    if(!opts['--admin']||!opts['--input']||!opts['--output']) throw new Error('Supply --admin, --input and --output.');
+    const result=await rotate({adminPort:Number(opts['--admin']),input:resolve(opts['--input']),
+      output:resolve(opts['--output']),apply});
+    console.log(result.rotated ?
+      'ROTATED: new grant and signing key verified; matched old grant revoked and refused.' :
+      'AUDIT OK: exactly one active matching grant exists; run with --apply to rotate.');
+    console.log('Agent identity preserved.');
+    if(result.rotated) console.log('New private auth file (0600):',result.output);
+  })().catch(e=>{console.error(e.message);process.exitCode=1;});
+}
