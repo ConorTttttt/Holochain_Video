@@ -90,7 +90,7 @@ export default defineConfig({
         '/ingest-lab': {
           target: 'http://127.0.0.1:4785',
           changeOrigin: true,
-          rewrite: (path: string) => path.replace(/^\\/ingest-lab/, '')
+          rewrite: (path: string) => path.replace(/^\/ingest-lab/, '')
         }
       } : {})
     }
