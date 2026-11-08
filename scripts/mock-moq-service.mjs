@@ -1,7 +1,7 @@
 // TEST-ONLY mock of the Rust app-web HTTP/WebSocket presentation surface.
 // No QUIC, Holochain, AV1 frames, admission, or real live-video streaming.
 import { createServer } from 'node:http';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 let state = { state: 'ready', agent: 'mock-test-agent', watch: null };
 let websocketCount = 0;
@@ -15,7 +15,14 @@ const SCENARIOS = {
     last_error: 'no usable endpoint for publisher uhCAk-jecb6N6olLXIfrkeUXQV6reXu4nC91dnhjXh7DdEbXifAa_', last_error_kind: 'publisher_unavailable' }
 };
 let scenario = null;
-const stops = [];   // every stop that reached the service, with arrival time
+const stops = [];
+// Mirrors the Rust app-web "Watch ownership" protocol (test-only, no real authorisation of media):
+// POST /api/watch -> watch.watch_id + one-time watch_token; POST /api/watch/{id}/stop needs
+// `Authorization: Bearer <token>`; 401 none, 404 unknown, 403 wrong token, 200 stop or replay.
+const sha = (t) => createHash('sha256').update(String(t)).digest('hex');
+let grant = null;           // { watchId, tokenHash }
+const ended = [];           // [{ watchId, tokenHash, view }]
+const bearer = (h) => { const m = /^bearer\s+(\S+)/i.exec(h ?? ''); return m ? m[1] : null; };   // every stop that reached the service, with arrival time
 const sockets = new Set();
 const HOST = '127.0.0.1:4480';
 const ORIGIN = 'http://127.0.0.1:4480';
@@ -52,19 +59,33 @@ const server = createServer((req,res) => {
       if(state.state !== 'ready')return respond(res,409,{error:'already busy'});
       if(request.session_id !== 'mock-test-session' && !SCENARIOS[request.session_id]) return respond(res,400,{error:'no such session'});
       watchStarts++;
+      if (grant) { ended.push({ ...grant, view: null }); }
+      const token = randomBytes(32).toString('hex');
+      grant = { watchId: randomUUID(), tokenHash: sha(token) };
       scenario = SCENARIOS[request.session_id] ? { def: SCENARIOS[request.session_id], startedAt: Date.now() } : null;
-      state = {state:'watching',watch:{state:'connecting',session_id:request.session_id,finished:false}};
-      respond(res,200,state);
+      state = {state:'watching',watch:{watch_id:grant.watchId,state:'connecting',session_id:request.session_id,finished:false}};
+      respond(res,200,{...state,watch_token:token});
     });
     return;
   }
-  if(req.method === 'POST' && req.url === '/api/watch/stop') {
-    stops.push({at:new Date().toISOString(),session:req.headers['x-moq-watch-session'] ?? null,hadToken:Boolean(req.headers['x-moq-watch-token'])});
+  if(req.method === 'POST' && req.url === '/api/watch/stop') return respond(res,410,{error:'POST /api/watch/stop was removed: use POST /api/watch/{watch_id}/stop'});
+  const stopMatch = req.method === 'POST' && /^\/api\/watch\/([^/]+)\/stop$/.exec(req.url);
+  if(stopMatch) {
+    const watchId = decodeURIComponent(stopMatch[1]);
+    const token = bearer(req.headers.authorization);
+    if(!token) return respond(res,401,{error:'stopping a watch needs Authorization: Bearer <watch_token>'});
+    const known = grant?.watchId === watchId ? grant : ended.find(e => e.watchId === watchId);
+    if(!known) return respond(res,404,{error:'no such watch'});
+    if(known.tokenHash !== sha(token)) return respond(res,403,{error:'that token does not own this watch'});
+    if(known !== grant) return respond(res,200,known.view ?? {state:'ready',watch:null});
+    stops.push({at:new Date().toISOString(),watchId,hadToken:true,session:state.watch?.session_id ?? null});
     const failed = scenario && state.watch;
     state = {state:'ready',watch:null};
     for(const socket of sockets) { socket.end(); sockets.delete(socket); }
     const def = scenario?.def; scenario = null;
-    return respond(res,200,failed ? {...state,last_error:def.last_error,last_error_kind:def.last_error_kind} : state);
+    const view = failed ? {...state,last_error:def.last_error,last_error_kind:def.last_error_kind} : state;
+    ended.push({ ...grant, view }); grant = null;
+    return respond(res,200,view);
   }
   respond(res,404,{error:'no such route'});
 });

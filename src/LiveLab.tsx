@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { checkMoqVideoSupport, MoqAv1Viewer } from './core/moq-decoder';
 import { MoqWatchController } from './core/moq-watch';
-import { beginMoqWatch, getMoqState, listMoqSessions, moqVideoSocketURL, stopMoqWatch } from './core/moq-client';
+import { beginMoqWatch, getMoqState, listMoqSessions, moqVideoSocketProtocols, moqVideoSocketURL, stopMoqWatch } from './core/moq-client';
 
 type LiveSession = {
   session_id: string;
@@ -33,14 +33,18 @@ export function LiveLab() {
   const controller = useMemo(() => new MoqWatchController({
     enabled,
     api: {
-      state: () => getMoqState(),
+      state: ({ token }: { token?: string } = {}) => getMoqState(undefined, { token }),
       sessions: () => listMoqSessions(),
       begin: (id: string) => beginMoqWatch(id),
-      stop: ({ token, sessionId, keepalive }: { token: string | null; sessionId: string; keepalive?: boolean }) =>
-        stopMoqWatch(undefined, { token: token ?? undefined, sessionId, keepalive })
+      stop: ({ watchId, token, keepalive }: { watchId: string; token: string; keepalive?: boolean }) =>
+        stopMoqWatch(undefined, { watchId, token, keepalive })
     },
-    createViewer: ({ onUpdate, onClosed }: { onUpdate: (s: LiveStatistics) => void; onClosed: () => void }) =>
-      new MoqAv1Viewer({ canvas: canvas.current, url: moqVideoSocketURL(), onUpdate, onClosed }),
+    createViewer: ({ onUpdate, onClosed, token }: { onUpdate: (s: LiveStatistics) => void; onClosed: () => void; token: string }) =>
+      new MoqAv1Viewer({
+        canvas: canvas.current, url: moqVideoSocketURL(), onUpdate, onClosed,
+        // The token rides in the socket sub-protocol so this socket counts as attending the watch.
+        makeSocket: (url: string) => new WebSocket(url, moqVideoSocketProtocols(token))
+      }),
     clearCanvas: () => {
       const el = canvas.current;
       el?.getContext('2d')?.clearRect(0, 0, el.width, el.height);

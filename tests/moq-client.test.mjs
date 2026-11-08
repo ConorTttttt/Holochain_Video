@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getMoqState, listMoqSessions, startMoqWatch, stopMoqWatch, beginMoqWatch, moqVideoSocketURL } from '../src/core/moq-client.js';
+import { getMoqState, listMoqSessions, beginMoqWatch, stopMoqWatch, moqVideoSocketURL, moqVideoSocketProtocols } from '../src/core/moq-client.js';
 
+const TOKEN = 'a'.repeat(64);
 function mock(calls, value = { state: 'ready' }, status = 200) {
   return async (url, opts) => {
     calls.push({ url, ...opts });
@@ -13,18 +14,18 @@ test('uses relative same-origin development API endpoints and omit credentials',
   const calls = [];
   await getMoqState(mock(calls));
   await listMoqSessions(mock(calls, []));
-  await startMoqWatch('abcd-1234', mock(calls));
-  await stopMoqWatch(mock(calls));
+  await beginMoqWatch('abcd-1234', mock(calls));
+  await stopMoqWatch(mock(calls), { watchId: 'w-1', token: TOKEN });
   assert.deepEqual(calls.map(x => x.url), [
     '/moq-lab/api/state', '/moq-lab/api/sessions',
-    '/moq-lab/api/watch', '/moq-lab/api/watch/stop']);
+    '/moq-lab/api/watch', '/moq-lab/api/watch/w-1/stop']);
   assert.ok(calls.every(x => x.credentials === 'omit'));
   assert.deepEqual(JSON.parse(calls[2].body), { session_id: 'abcd-1234' });
 });
 test('rejects malformed or injected session IDs and handles admission failure', async () => {
-  assert.throws(() => startMoqWatch('../bad'), /Invalid MoQ/);
-  assert.throws(() => startMoqWatch('abc?def'), /Invalid MoQ/);
-  await assert.rejects(() => startMoqWatch('good-id', mock([], null, 403)), /not authorised/);
+  await assert.rejects(() => beginMoqWatch('../bad'), /Invalid MoQ/);
+  await assert.rejects(() => beginMoqWatch('abc?def'), /Invalid MoQ/);
+  await assert.rejects(() => beginMoqWatch('good-id', mock([], null, 403)), /not authorised/);
 });
 test('video websocket stays on same local app origin', () => {
   assert.equal(moqVideoSocketURL({ protocol: 'http:', hostname: '127.0.0.1', host: '127.0.0.1:5173' }),
@@ -32,22 +33,39 @@ test('video websocket stays on same local app origin', () => {
   assert.throws(() => moqVideoSocketURL({protocol:'https:',hostname:'attacker.example',host:'attacker.example'}));
 });
 
-test('beginMoqWatch returns the bridge-issued token; stop sends token+session and supports keepalive', async () => {
-  const calls = [];
-  const f = async (url, opts) => { calls.push({ url, ...opts });
-    return { ok: true, status: 200, headers: { get: h => h.toLowerCase() === 'x-moq-watch-token' ? 'tok-abc' : null }, json: async () => ({ state: 'watching' }) }; };
+test('beginMoqWatch returns the Rust-issued id and token, and does not leave the token in the state', async () => {
+  const f = async () => ({ ok: true, status: 200, json: async () => ({ state: 'watching', watch: { watch_id: 'w-9', session_id: 's' }, watch_token: TOKEN }) });
   const begun = await beginMoqWatch('sess-1', f);
-  assert.equal(begun.token, 'tok-abc');
-  assert.equal(begun.state.state, 'watching');
-  await stopMoqWatch(f, { token: 'tok-abc', sessionId: 'sess-1', keepalive: true });
-  const stop = calls.at(-1);
-  assert.equal(stop.url, '/moq-lab/api/watch/stop');
-  assert.equal(stop.keepalive, true);
-  assert.equal(stop.headers['X-Moq-Watch-Token'], 'tok-abc');
-  assert.equal(stop.headers['X-Moq-Watch-Session'], 'sess-1');
-  assert.ok(!('body' in stop) || stop.body === undefined);
-  assert.throws(() => stopMoqWatch(f, { token: 't', sessionId: '../x' }), /Invalid/);
+  assert.equal(begun.watchId, 'w-9');
+  assert.equal(begun.token, TOKEN);
+  assert.equal('watch_token' in begun.state, false);
 });
-test('HTTP errors keep their status so callers can distinguish conflicts', async () => {
-  await assert.rejects(() => stopMoqWatch(mock([], null, 409)), (e) => e.status === 409);
+test('stop is scoped to a watch id and sends the token as a Bearer credential (keepalive supported)', async () => {
+  const calls = [];
+  await stopMoqWatch(mock(calls), { watchId: 'w-9', token: TOKEN, keepalive: true });
+  const stop = calls[0];
+  assert.equal(stop.url, '/moq-lab/api/watch/w-9/stop');
+  assert.equal(stop.method, 'POST');
+  assert.equal(stop.keepalive, true);
+  assert.equal(stop.headers.Authorization, 'Bearer ' + TOKEN);
+  assert.ok(!stop.body);
+  assert.ok(!stop.url.includes(TOKEN), 'the token is never placed in a URL');
+  assert.throws(() => stopMoqWatch(mock([]), { watchId: '../x', token: TOKEN }), /Invalid/);
+  assert.throws(() => stopMoqWatch(mock([]), { watchId: 'w-9' }), /Invalid/);
+  assert.throws(() => stopMoqWatch(mock([])), /Invalid/);
+});
+test('the owner token rides on state polls and the video socket sub-protocol, never in a URL', async () => {
+  const calls = [];
+  await getMoqState(mock(calls), { token: TOKEN });
+  await getMoqState(mock(calls));
+  assert.equal(calls[0].headers.Authorization, 'Bearer ' + TOKEN);
+  assert.equal(calls[1].headers.Authorization, undefined);
+  assert.deepEqual(moqVideoSocketProtocols(TOKEN), ['moq-watch.v1', 'moq-watch-token.' + TOKEN]);
+  assert.throws(() => moqVideoSocketProtocols('bad token'), /Invalid/);
+  assert.ok(!moqVideoSocketURL({ protocol: 'http:', hostname: '127.0.0.1', host: '127.0.0.1:5173' }).includes(TOKEN));
+});
+test('HTTP errors keep their status so callers can distinguish 403 / 404 / 409', async () => {
+  for (const status of [401, 403, 404, 409]) {
+    await assert.rejects(() => stopMoqWatch(mock([], null, status), { watchId: 'w', token: TOKEN }), (e) => e.status === status);
+  }
 });

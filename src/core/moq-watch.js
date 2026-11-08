@@ -26,8 +26,9 @@ export class MoqWatchController {
   #listeners = new Set();
 
   /**
-   * api: { state(), sessions(), begin(sessionId) -> {state, token}, stop({token, sessionId, keepalive}) -> state }
-   * createViewer({ onUpdate, onClosed }) -> { start(), stop(clear?) }
+   * api: { state({token}), sessions(), begin(sessionId) -> {state, watchId, token},
+   *        stop({watchId, token, keepalive}) -> state }
+   * createViewer({ onUpdate, onClosed, token }) -> { start(), stop(clear?) }
    */
   constructor({ api, createViewer, clearCanvas = () => {}, logger = console, enabled = true }) {
     this.api = api; this.createViewer = createViewer; this.clearCanvas = clearCanvas;
@@ -49,7 +50,7 @@ export class MoqWatchController {
 
   async start(session) {
     if (!this.enabled || this.snapshot.busy || this.#attempt || this.snapshot.server?.state !== 'ready') return;
-    const attempt = { id: ++this.#counter, sessionId: session.session_id, token: null, owned: false,
+    const attempt = { id: ++this.#counter, sessionId: session.session_id, watchId: null, token: null, owned: false,
       viewer: null, stopped: false, stopPromise: null };
     this.#attempt = attempt;
     // A new attempt never inherits the previous attempt's picture, counters or error.
@@ -57,10 +58,11 @@ export class MoqWatchController {
     this.#set({ busy: true, error: null, stats: null, statsEnded: false, owns: false, leaving: false,
       notice: 'Requesting this session from the local Holochain MoQ service…' });
     try {
-      const { state, token } = await this.api.begin(session.session_id);
+      const { state, watchId, token } = await this.api.begin(session.session_id);
       if (!this.#current(attempt)) return;
       if (state.state !== 'watching') throw Object.assign(new Error('MoQ service did not start watching.'), { status: 500 });
-      attempt.token = token; attempt.owned = true;
+      if (!watchId || !token) throw Object.assign(new Error('MoQ service did not issue a watch token (a newer service is required).'), { status: 500 });
+      attempt.watchId = watchId; attempt.token = token; attempt.owned = true;
       this.#set({ server: state, owns: true,
         notice: 'Connected to MoQ watch controller; waiting for encoded AV1 frames.' });
       await this.refresh();
@@ -79,7 +81,8 @@ export class MoqWatchController {
     const attempt = this.#attempt;
     let state, sessions;
     try {
-      state = await this.api.state();
+      // Our token on the poll is what tells the service this page still attends its watch.
+      state = await this.api.state({ token: attempt?.owned && !attempt.stopped ? attempt.token : undefined });
       sessions = await this.api.sessions();
     } catch (e) {
       if (this.#attempt === attempt) {
@@ -90,9 +93,11 @@ export class MoqWatchController {
     }
     // The page may have started/ended an attempt while we awaited: drop stale state.
     if (this.#attempt !== attempt) return;
-    this.#set({ server: state, sessions: Array.isArray(sessions) ? sessions : [] });
+    // The service answered, so a transient "service unavailable" alert no longer applies.
+    const recovered = this.snapshot.error?.kind === 'service_unavailable';
+    this.#set({ server: state, sessions: Array.isArray(sessions) ? sessions : [], ...(recovered ? { error: null } : {}) });
     if (!attempt || !attempt.owned || attempt.stopped) return;   // not ours / still starting
-    if (state.state !== 'watching' || state.watch?.session_id !== attempt.sessionId) {
+    if (state.state !== 'watching' || state.watch?.watch_id !== attempt.watchId) {
       // The service no longer runs OUR watch. Do not stop whatever is running now.
       this.#endLocally(attempt, 'The watch ended.');
     } else if (state.watch?.finished) {
@@ -105,9 +110,14 @@ export class MoqWatchController {
 
   #openViewer(attempt) {
     const viewer = this.createViewer({
+      token: attempt.token,
       onUpdate: (stats) => { if (this.#current(attempt) && !attempt.stopped) this.#set({ stats }); },
       onClosed: () => {
         if (!this.#current(attempt) || attempt.stopped) return;
+        // The socket closed (a restarted proxy, a network blip) but the watch may well be alive
+        // and still ours: drop the dead viewer so the next refresh re-attaches a fresh socket
+        // while the service reports the same watch (and stops if it reports it finished).
+        attempt.viewer = null;
         this.#set({ notice: 'Video socket closed; checking Rust watch state.' });
         void this.refresh();
       }
@@ -135,7 +145,7 @@ export class MoqWatchController {
     attempt.stopPromise = (async () => {
       let retained = false;
       try {
-        const state = await this.api.stop({ token: attempt.token, sessionId: attempt.sessionId, keepalive });
+        const state = await this.api.stop({ watchId: attempt.watchId, token: attempt.token, keepalive });
         if (!this.#current(attempt)) return;
         const patch = { server: state, notice: NOTICE_BY_END[state.last_notice] || NOTICE_BY_END.left };
         if (state.last_error || state.last_error_kind) {
@@ -151,7 +161,7 @@ export class MoqWatchController {
         this.#set(patch);
       } catch (e) {
         if (!this.#current(attempt)) return;
-        if (reason === 'pagehide' && e?.status !== 409) {
+        if (reason === 'pagehide' && e?.status !== 404 && e?.status !== 409) {
           // Best-effort stop did not arrive. Stay the owner of the (possibly still running)
           // watch so a restored page can reopen the viewer or let the user leave properly.
           this.logger.warn?.(`[moq-lab] pagehide stop not delivered: ${redactForLog(e?.message)}`);
@@ -159,7 +169,7 @@ export class MoqWatchController {
           this.#set({ leaving: false });
           return;
         }
-        if (e?.status === 409) { this.#set({ notice: NOTICE_BY_END.left }); }   // already stopped elsewhere
+        if (e?.status === 404 || e?.status === 409) { this.#set({ notice: NOTICE_BY_END.left }); }   // already ended / replaced
         else this.#fail(describeRequestFailure(e), e?.message, attempt);
       } finally {
         if (!retained && this.#current(attempt)) { this.clearCanvas(); this.#attempt = null; this.#set({ owns: false, leaving: false }); }
