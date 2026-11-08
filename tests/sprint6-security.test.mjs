@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fakeAgentPubKey, fakeDnaHash } from '@holochain/client';
 import { restrictAdminOrigins, hardenSandbox } from '../scripts/harden-catalogue-sandbox.mjs';
 import { findOldGrant } from '../scripts/rotate-catalogue-grant.mjs';
+import { assertOfflineCatalogueTestNetwork } from '../scripts/catalogue-test-network.mjs';
 import { isAccidentalSyntheticReceipt, auditCandidates } from '../scripts/audit-synthetic-uploads.mjs';
 
 test('admin origin hardener preserves all other sandbox settings and fails closed', async () => {
@@ -113,4 +114,31 @@ test('two-agent destructive test script refuses use without explicit offline gua
     '--admin','65000','--app','65001'],{encoding:'utf8',timeout:15000});
   assert.notEqual(result.status,0);
   assert.ok(!result.stdout.includes('PASS:'));
+});
+
+test('two-agent harness requires explicit disconnected localhost bootstrap and relay', () => {
+  const config = `network:
+  bootstrap_url: 'http://127.0.0.1:9/'
+  relay_url: 'http://127.0.0.1:9/'
+  advanced: ~
+`;
+  assert.equal(assertOfflineCatalogueTestNetwork(config),true);
+  for (const key of ['bootstrap_url','relay_url']) {
+    assert.throws(()=>assertOfflineCatalogueTestNetwork(
+      config.replace(key+": 'http://127.0.0.1:9/'",
+        key+": https://dev-test-bootstrap2.holochain.org")),
+      /public bootstrap\/relay refused/);
+    assert.throws(()=>assertOfflineCatalogueTestNetwork(
+      config.replace(key+": 'http://127.0.0.1:9/'",
+        key+": https://127.0.0.1:9/")),
+      /public bootstrap\/relay refused/);
+  }
+  assert.throws(()=>assertOfflineCatalogueTestNetwork(
+    config.replace('  relay_url:', '  relay_url: http://127.0.0.1:9/\n  relay_url:')),
+    /expected exactly one relay_url/);
+  assert.throws(()=>assertOfflineCatalogueTestNetwork(
+    config.replace('advanced: ~','advanced:\n    irohTransport: {}')),
+    /advanced network overrides are not allowed/);
+  assert.throws(()=>assertOfflineCatalogueTestNetwork('not a network config'),
+    /network section missing/);
 });
