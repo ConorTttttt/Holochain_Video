@@ -21,3 +21,13 @@ test('catalogue schema is author-derived; no false publish or rights-verificatio
   assert.match(coordinator,/publicly_playable: false/);
   assert.doesNotMatch(coordinator, /fn publish_video/);
 });
+
+
+test('production CSP allows WebAssembly only, preserving strict JS script execution and pinned Holochain API', () => {
+  const html = readFileSync('index.html', 'utf8');
+  assert.ok(html.includes("script-src 'self' 'wasm-unsafe-eval';"));
+  assert.equal(html.includes(" 'unsafe-eval'"), false);
+  assert.ok(html.includes('ws://127.0.0.1:65001'));
+  assert.ok(html.includes("object-src 'none'"));
+  assert.ok(html.includes("frame-src 'none'"));
+});
