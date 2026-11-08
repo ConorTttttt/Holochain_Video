@@ -25,9 +25,18 @@ export function selectVideoCatalogueCell(appInfo) {
     throw new Error('No provisioned video_catalogue DNA cell and agent were returned.');
   }
   if (encodeHashToBase64(provisioned.value.cell_id[1]) !== encodeHashToBase64(appInfo.agent_pub_key)) {
-    throw new Error('Catalogue cell agent differs from the authenticated installed app agent.');
+    throw new Error('Signing credentials do not match the installed cell: catalogue cell agent differs from the authenticated installed app agent.');
   }
   return { cell_id: provisioned.value.cell_id, agent: appInfo.agent_pub_key };
+}
+
+// Never echo the underlying message: it can include connection detail.
+export function classifyConnectError(error) {
+  const msg = String(error?.message ?? error);
+  if (/invalid app authentication token|authentication token/i.test(msg)) {
+    return new Error('Authentication token expired, already used, or rejected by conductor. Run npm run catalogue:renew and import the renewed file.');
+  }
+  return new Error('Unable to reach local Holochain App API on that port (is the conductor running with an App API interface?).');
 }
 
 export async function connectVideoCatalogue({
@@ -36,11 +45,16 @@ export async function connectVideoCatalogue({
 }) {
   const safePort = parseLocalConductorPort(port);
   const appToken = parseAppAuthToken(token);
-  const ws = await connect({
-    url: new URL('ws://127.0.0.1:' + safePort),
-    token: appToken,
-    wsClientOptions: { origin: 'http://127.0.0.1:5173' }
-  });
+  let ws;
+  try {
+    ws = await connect({
+      url: new URL('ws://127.0.0.1:' + safePort),
+      token: appToken,
+      wsClientOptions: { origin: 'http://127.0.0.1:5173' }
+    });
+  } catch (error) {
+    throw classifyConnectError(error);
+  }
   try {
     const info = await ws.appInfo();
     const { cell_id, agent } = selectVideoCatalogueCell(info);

@@ -25,7 +25,7 @@ test('local app signing grant import validates private key sizes and cell identi
 test('rejects malformed grants rather than importing arbitrary credentials',()=>{
   assert.throws(()=>parseCatalogueAuthFile({...sample(),credentials:{}}),/missing/);
   const bad=sample();bad.credentials.keyPair.privateKey=as64(3);
-  assert.throws(()=>parseCatalogueAuthFile(bad),/Invalid private signing key|lengths/);
+  assert.throws(()=>parseCatalogueAuthFile(bad),/Invalid private signing key|Invalid signing key length/);
 });
 
 test('Holochain App API tokens remain byte arrays, and manual base64 decodes to the same bytes',()=>{
@@ -35,5 +35,23 @@ test('Holochain App API tokens remain byte arrays, and manual base64 decodes to 
   assert.deepEqual(parseAppAuthToken(token),bytes);
   for(const invalid of [null,{},'not-base64',[],[1,2,3],[...bytes.slice(0,31),256],[...bytes.slice(0,31),-1]]) {
     assert.throws(()=>parseAppAuthToken(invalid),/authentication token/);
+  }
+});
+
+test('schema, key, secret and cell failures are reported separately without leaking values',()=>{
+  const cases=[
+    [s=>{s.schema='x';},/Invalid authentication schema.*schema identifier/],
+    [s=>{s.appId='other';},/appId/],
+    [s=>{s.port='65001';},/port/],
+    [s=>{s.cellId=['a','b'];},/cellId/],
+    [s=>{delete s.token;},/token is missing/],
+    [s=>{s.credentials.keyPair.publicKey=as64(31);},/Invalid signing key length/],
+    [s=>{s.credentials.capSecret=as64(32);},/Invalid capability secret length/],
+    [s=>{delete s.credentials.capSecret;},/capability secret/]
+  ];
+  for(const [mutate,re] of cases){
+    const s=sample();mutate(s);
+    assert.throws(()=>parseCatalogueAuthFile(s),re);
+    try{parseCatalogueAuthFile(s);}catch(e){assert.doesNotMatch(e.message,/AAAA|BwcH/);}
   }
 });
