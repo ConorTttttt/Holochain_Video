@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { tmpdir } from 'node:os';
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fakeAgentPubKey, fakeDnaHash } from '@holochain/client';
+import { restrictAdminOrigins, hardenSandbox } from '../scripts/harden-catalogue-sandbox.mjs';
+import { findOldGrant } from '../scripts/rotate-catalogue-grant.mjs';
+import { isAccidentalSyntheticReceipt, auditCandidates } from '../scripts/audit-synthetic-uploads.mjs';
+
+test('admin origin hardener preserves all other sandbox settings and fails closed', async () => {
+  const yaml=`admin_interfaces:
+  - driver:
+      type: websocket
+      port: 65000
+      danger_bind_addr: ~
+      allowed_origins: '*'
+network:
+  bootstrap_url: ~
+  relay_url: ~
+`;
+  const result=restrictAdminOrigins(yaml);
+  assert.match(result,/allowed_origins: 'http:\/\/127\.0\.0\.1:5173'/);
+  assert.ok(result.includes('port: 65000'));
+  assert.ok(result.includes('bootstrap_url: ~'));
+  assert.doesNotMatch(result,/allowed_origins: '\*'/);
+  assert.throws(()=>restrictAdminOrigins(yaml.replace("admin_interfaces:",'other:')),/admin_interfaces/);
+  assert.throws(()=>restrictAdminOrigins(yaml.replace("'*'", "'http://127.0.0.1:5173'")),/exactly one/);
+  assert.throws(()=>restrictAdminOrigins(yaml.replace('network:',"allowed_origins: '*'\nnetwork:")),/exactly one/);
+  const root=mkdtempSync(join(tmpdir(),'catalogue-hardening-'));
+  try {
+    const sandbox=join(root,'sandbox');
+    const configRoot=join(root,'config');
+    mkdirSync(sandbox);mkdirSync(configRoot);
+    writeFileSync(join(sandbox,'.hc'),configRoot+'\n');
+    writeFileSync(join(configRoot,'conductor-config.yaml'),yaml);
+    const report=await hardenSandbox({sandbox,apply:false});
+    assert.equal(report.preview,true);
+    assert.equal(readFileSync(join(configRoot,'conductor-config.yaml'),'utf8'),yaml);
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('grant rotation chooses exactly one active matching secret and signing key', async () => {
+  const dna=await fakeDnaHash(3),agent=await fakeAgentPubKey(4);
+  const credentials={capSecret:new Uint8Array(64).fill(7),signingKey:await fakeAgentPubKey(5)};
+  const old={cap_grant:{tag:'zome-call-signing-key',access:{type:'assigned',value:{
+    secret:credentials.capSecret,assignees:[credentials.signingKey]
+  }}},action_hash:new Uint8Array(39).fill(10)};
+  const unrelated={...old,cap_grant:{...old.cap_grant,access:{type:'assigned',value:{
+    secret:new Uint8Array(64).fill(8),assignees:[credentials.signingKey]
+  }}}};
+  assert.equal(findOldGrant([[[dna,agent],[unrelated,old]]],[dna,agent],credentials),old);
+  assert.throws(()=>findOldGrant([[[dna,agent],[old,old]]],[dna,agent],credentials),/exactly one/);
+  assert.throws(()=>findOldGrant([[[dna,agent],[{...old,revoked_at:123}]]],[dna,agent],credentials),/exactly one/);
+  assert.throws(()=>findOldGrant([[[dna,agent],[unrelated]]],[dna,agent],credentials),/exactly one/);
+});
+
+test('upload audit identifies only hash-matching Nov 8 synthetic fixtures without touching files', async () => {
+  const root=mkdtempSync(join(tmpdir(),'catalogue-upload-audit-'));
+  try {
+    const receipts=join(root,'receipts'),raw=join(root,'raw');
+    mkdirSync(receipts);mkdirSync(raw);
+    const id='a'.repeat(32),bytes=Buffer.alloc(1209900,3);
+    const receipt={schema:'holochain-video.ingest-receipt.v1',id,
+      state:'quarantined',bytes:bytes.length,title:'Synthetic video test',
+      processedAt:'2026-11-08T18:57:13.000Z',
+      sha256:createHash('sha256').update(bytes).digest('hex'),
+      published:false,rightsVerified:false,transcodeStarted:false};
+    writeFileSync(join(raw,id),bytes);
+    writeFileSync(join(receipts,id+'.json'),JSON.stringify(receipt));
+    assert.equal(isAccidentalSyntheticReceipt(receipt,id),true);
+    assert.equal((await auditCandidates(root)).length,1);
+    assert.equal((await auditCandidates(root))[0].id,id);
+    assert.equal(isAccidentalSyntheticReceipt({...receipt,title:'Actual user film'},id),false);
+    assert.equal(isAccidentalSyntheticReceipt({...receipt,processedAt:'2026-11-09T18:57:00Z'},id),false);
+    assert.equal(isAccidentalSyntheticReceipt({...receipt,published:true},id),false);
+    writeFileSync(join(raw,id),Buffer.alloc(1209900,4));
+    await assert.rejects(auditCandidates(root),/SHA-256/);
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('two-agent destructive test script refuses use without explicit offline guard', () => {
+  const result=spawnSync(process.execPath,['scripts/test-two-agent-catalogue.mjs',
+    '--admin','65000','--app','65001'],{encoding:'utf8',timeout:15000});
+  assert.notEqual(result.status,0);
+  assert.ok(!result.stdout.includes('PASS:'));
+});
