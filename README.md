@@ -12,7 +12,7 @@ Video-first project exploring a shared browser/Electron player, adaptive HLS on-
 | 4 | Creator Studio and local FFmpeg preparation pipeline | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
 | **5** | **Local tus resumable creator uploads and quarantine receipts** | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
 
-The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
+The user has reported **Sprints 1 and 2 working locally**. Chrome MoQ playback/rejoin and Sprint 4 creator preparation passed the user's Linux tests. Sprints 1–4 are merged; Sprint 5 adds an opt-in, local-only resumable upload lab.
 
 ## Sprint 5 — local resumable creator uploads
 
@@ -113,3 +113,7 @@ See SPRINT-01.md for milestones, manual Windows/browser test matrix, known limit
 - HLS.js-backed component for on-demand HLS, native video component for MP4.
 - MoQ is planned as a distinct future live-video adapter, not a fake HLS proxy.
 - Preserve an explicit source transport boundary; no shared music-core refactor in this sprint.
+
+## Sprint 5 local resumable uploads
+
+Run `npm run dev:ingest` to opt in. Uploads are quarantined outside the Vite repository by default at `~/.local/share/holochain-video/creator-uploads`. No authenticated publishing or rights verification is implemented. See [README-sprint5.md](README-sprint5.md).

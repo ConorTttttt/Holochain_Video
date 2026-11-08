@@ -3,9 +3,9 @@
 ## Current scope
 Build a **local-only**, rights-aware preparation workflow for independent creators and properly licensed video. It is a technical milestone, **not an upload/publishing service**. The web/Electron React UI previews a local file and exports a reusable creator draft. The separate Node/FFmpeg command prepares an HLS adaptive stream and a poster image from that authorised local source.
 
-**Branch:** sprint-4/creator-studio, stacked on the unmerged sprint-3/moq-live-lab branch (which is stacked on Sprint 2 and Sprint 1). Keep all earlier PRs in draft until their gates pass.
+**Integration:** Sprint 4 PR #4 is based on `main` after Sprints 1–3 merged. A merge-resolution commit retains the Sprint 3 Rust watch-token client and its regression tests.
 
-**User result:** Sprint 1 and Sprint 2 are reported working locally as of 6 November 2026. Actual Holochain MOQ live streaming (Sprint 3) remains unvalidated on the user's machine.
+**User result:** Chrome live MoQ playback, leave/rejoin, and tab-closure cleanup passed manually on the integrated Sprint 3 stack. Creator Studio manual testing of local source preview, JSON and packaging remains to be completed.
 
 ## Features
 

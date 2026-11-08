@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { parseDevPort, devOrigin } from './scripts/moq-dev-config.mjs';
+// HOLO_MOQ_DEV_PORT (default 5173) lets this suite run beside another dev server.
+const origin = devOrigin(parseDevPort(process.env.HOLO_MOQ_DEV_PORT));
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -8,11 +11,11 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://127.0.0.1:5173', trace: 'retain-on-failure' },
+  use: { baseURL: origin, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run dev',
-    url: 'http://127.0.0.1:5173',
+    url: origin,
     reuseExistingServer: !process.env.CI,
     timeout: 60000
   }

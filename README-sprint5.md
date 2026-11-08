@@ -12,7 +12,7 @@ npm run dev:ingest
 
 Visit http://127.0.0.1:5173 → Creator Studio. Select a local video, complete the rights declarations, and press Upload to local quarantine. Pause and resume as needed, or select the same file after a browser restart to continue.
 
-Raw bytes are stored in creator-uploads/raw and SHA-256 quarantine receipts in creator-uploads/receipts. Both directories are ignored by Git and NOT served through HTTP.
+Raw bytes are stored by default under ~/.local/share/holochain-video/creator-uploads/raw and SHA-256 quarantine receipts under ~/.local/share/holochain-video/creator-uploads/receipts, OUTSIDE the Vite-served repository. Override with HOLO_VIDEO_UPLOAD_HOME only to another private path outside the project root. No raw-file HTTP download route is provided.
 
 Normal npm run dev leaves uploading disabled. Stop any existing server on port 5173 before starting npm run dev:ingest.
 
