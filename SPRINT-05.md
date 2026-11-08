@@ -2,14 +2,14 @@
 
 ## Goal and current status
 
-Build a real interruption-tolerant upload path for the Sprint 4 Creator Studio. Sprint 1 and Sprint 2 were reported working locally; later sprints still need hardware validation. Sprint 5 is stacked on Sprint 4 in its own unmerged draft. This sprint DOES NOT publish media or rights to Holochain.
+Build a real interruption-tolerant upload path for the Sprint 4 Creator Studio. Sprints 1–4 are merged, and the Sprint 4 local FFmpeg creator-preparation smoke test passed on the user's Linux machine. Sprint 5 is an opt-in local-only tus ingest lab; full manual pause/restart acceptance remains to be performed. This sprint DOES NOT publish media or rights to Holochain.
 
 ## Technical choices
 
 - Use official @tus/server 2.4.7 with @tus/file-store 2.1.2 and tus-js-client 4.3.1, not a homegrown wire protocol.
 - Opt-in local development command: npm run dev:ingest. The normal npm run dev keeps upload integration disabled.
 - Vite binds 127.0.0.1:5173; Node tus service binds 127.0.0.1:4785. The Vite dev proxy is same-origin and guarded.
-- Store files outside public/, under creator-uploads/raw. Upload IDs are random and uploaded bytes have no GET route.
+- Store files outside the entire Vite project root, by default under ~/.local/share/holochain-video/creator-uploads/raw; symlink aliases pointing back inside the project are rejected. Upload IDs are random and uploaded bytes have no GET route.
 - Store checksummed quarantine receipts under creator-uploads/receipts. Rights remain unverified and publication is false.
 - Limit source files to 2 GiB for this local development experiment.
 - Upload-Metadata must contain a valid Sprint 4 creator draft with distribution, streaming and transcoding permissions, and only the filename/filetype/draft fields.

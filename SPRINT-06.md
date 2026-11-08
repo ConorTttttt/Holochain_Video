@@ -2,9 +2,9 @@
 
 ## Status and what is implemented
 
-This branch (`sprint-6/signed-catalogue-proposals`) builds on the unmerged Sprint 5. It adds an **independent Holochain 0.7 video catalogue DNA**, a real AppWebsocket client, and an explicit unreviewed-proposal workflow from the Sprint 5 quarantine receipt. It does **not** add an approved publish operation or a publicly playable video URL.
+Sprint 6 integrates on `main` after the verified and merged Sprint 5. It adds an **independent Holochain 0.7 video catalogue DNA**, a real AppWebsocket client, and an explicit unreviewed-proposal workflow from the Sprint 5 quarantine receipt. It does **not** add an approved publish operation or a publicly playable video URL.
 
-Sprints 1 and 2 were reported working locally by the user. Sprints 3–6 have not yet been signed off with real hardware/conductor tests. GitHub CI and real Holochain WASM/conductor tests are separate acceptance gates.
+Sprints 1–5 have been merged; Sprint 3 MoQ Chrome tests and Sprint 5 pause/restart-resume uploads passed on the user's Linux machine. Sprint 6 requires separate real-conductor and two-agent sign-off. GitHub CI and real Holochain WASM/conductor tests are separate acceptance gates.
 
 ## Trust model
 
@@ -39,7 +39,7 @@ hc app pack dna/video_catalogue/workdir
 
 This should produce a `video_catalogue.happ` bundle in `dna/video_catalogue/workdir` after its WASM compilation. **It does not automatically install or enable a conductor app.** That is a separate authorised user/admin operation.
 
-To install, run a Holochain 0.7 conductor/sandbox and, from its **Admin API**, install and enable the generated hApp for a real agent. Attach a localhost App interface (example port 65001) with allowed origin `http://127.0.0.1:5173`, issue an app authentication token for the installed app, and authorise zome-call signing credentials for this cell. The project's browser tab does **not** connect to the Admin API, install hApps, request signing grants, or store keystore secrets.
+For browser connections the development CSP permits the fixed 127.0.0.1:65001 App API port (not a localhost-wide WebSocket wildcard). To install, run a Holochain 0.7 conductor/sandbox and, from its **Admin API**, install and enable the generated hApp for a real agent. Attach a localhost App interface (example port 65001) with allowed origin `http://127.0.0.1:5173`, issue an app authentication token for the installed app, and authorise zome-call signing credentials for this cell. The project's browser tab does **not** connect to the Admin API, install hApps, request signing grants, or store keystore secrets.
 
 An app-scoped token is necessary but may not be sufficient for browser-side `callZome` signing. If your runtime does not provide signing credentials to the browser, zome calls will fail until you explicitly provision credentials using the official Holochain client's `setSigningCredentials(cell_id, credentials)` flow in a trusted development environment. **No keys are generated, exported or persisted by this sprint's UI.** This limits initial manual end-to-end verification; do not claim a completed signed publish until you have verified it on a real conductor.
 

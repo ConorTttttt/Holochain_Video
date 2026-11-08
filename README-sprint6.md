@@ -25,3 +25,5 @@ npm run catalogue:setup -- --admin 65000 --app 65001 --happ dna/video_catalogue/
 ```
 
 The resulting `.local-catalogue-auth.json` contains **secret signing credentials**, has restrictive filesystem permissions and is ignored by git. Do not share it. Import it using the Catalogue proposals tab's dedicated local file picker, then connect. The Admin API is never exposed to the browser.
+
+The frontend CSP permits the default Holochain App API at `ws://127.0.0.1:65001` only. Run the development setup with `--app 65001`; changing the port requires a deliberate matching CSP update. Metadata proposals are public on the DHT, so use synthetic titles and descriptions during tests.

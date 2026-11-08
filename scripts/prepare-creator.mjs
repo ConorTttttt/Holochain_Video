@@ -86,6 +86,14 @@ async function main() {
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const sha = await fileSha256(args.input);
   await fsp.mkdir(dirname(args.output), { recursive: true });
+  // Resolve the parent directory to reject symlink aliases into Vite-served public/.
+  // Checking only the lexical --output path is insufficient: a symlink outside
+  // public/ could otherwise publish private HLS assets unintentionally.
+  const actualPublicDir = await fsp.realpath(join(root, 'public'));
+  const actualOutputParent = await fsp.realpath(dirname(args.output));
+  if (actualOutputParent === actualPublicDir || actualOutputParent.startsWith(actualPublicDir + sep)) {
+    throw new Error('Refusing to put creator packages under public/: this would expose video without access control.');
+  }
   const stage = await fsp.mkdtemp(join(dirname(args.output), '.holo-video-staging-'));
   try {
     await fsp.mkdir(join(stage, 'hls'));

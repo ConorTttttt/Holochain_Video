@@ -1,9 +1,9 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, readFileSync, statSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 
@@ -116,6 +116,22 @@ test('resumes exact bytes after interruption and service restart, then quarantin
   assert.equal(statSync(join(home,'raw',id)).size,source.length);
   assert.ok(!JSON.stringify(receipt).includes(home));
   assert.ok(!JSON.stringify(receipt).includes('/home/'));
+});
+
+test('refuses storage inside the Vite root including symlink aliases', () => {
+  const rootDir = resolve('.');
+  const alias = join(home, 'project-alias');
+  symlinkSync(rootDir, alias, 'dir');
+  for (const unsafeHome of [join(rootDir, 'creator-uploads-unsafe'), join(alias, 'creator-uploads-unsafe')]) {
+    const r = spawnSync(process.execPath, ['server/creator-ingest.mjs'], {
+      cwd: rootDir,
+      env: { ...process.env, HOLO_VIDEO_UPLOAD_HOME: unsafeHome },
+      encoding: 'utf8',
+      timeout: 4000
+    });
+    assert.notEqual(r.status, 0, 'server must fail closed for unsafe storage');
+    assert.match(r.stderr, /outside the Vite project root/);
+  }
 });
 
 test('does not serve uploaded media bytes through the receipt endpoint', async () => {

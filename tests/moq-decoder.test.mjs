@@ -107,3 +107,21 @@ test('capability detection distinguishes missing secure context and AV1 support'
   assert.match((await checkMoqVideoSupport({...good, VideoDecoder:undefined})).reason, /WebCodecs/);
   assert.match((await checkMoqVideoSupport({...good, VideoDecoder:Object.assign(function(){}, {isConfigSupported:async()=>({supported:false})})})).reason, /unsupported/);
 });
+
+test('epoch change (automatic reconnect) keeps cumulative counters; a new start() resets them', () => {
+  const h = harness();
+  h.watcher.start();
+  h.send(msg(0, true, 1));
+  h.send(msg(0, false, 2));
+  assert.equal(h.watcher.stats.received, 2);
+  h.send(epoch(1));
+  assert.equal(h.watcher.stats.epoch, 1);
+  assert.equal(h.watcher.stats.received, 2, 'reconnect epoch does not zero the counters');
+  h.watcher.stop(false);
+  h.watcher.start();
+  assert.equal(h.watcher.stats.received, 0);
+  assert.equal(h.watcher.stats.decoded, 0);
+  assert.equal(h.watcher.stats.displayed, 0);
+  assert.equal(h.watcher.stats.dropped, 0);
+  assert.equal(h.watcher.stats.lastFrameAt, null);
+});

@@ -10,14 +10,9 @@ Video-first project exploring a shared browser/Electron player, adaptive HLS on-
 | 2 | VOD packaging, local resume and retry | [PR #2](https://github.com/ConorTttttt/Holochain_Video/pull/2) |
 | 3 | Local MoQ/QUIC browser service and AV1 WebCodecs live-video lab | [PR #3](https://github.com/ConorTttttt/Holochain_Video/pull/3) |
 | 4 | Creator Studio and local FFmpeg preparation pipeline | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
-| 5 | Local tus resumable creator uploads and quarantine receipts | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
-| **6** | **Holochain agent-authored unreviewed video catalogue proposals** | [PR #6](https://github.com/ConorTttttt/Holochain_Video/pull/6) |
+| **5** | **Local tus resumable creator uploads and quarantine receipts** | [PR #5](https://github.com/ConorTttttt/Holochain_Video/pull/5) |
 
-The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
-
-## Sprint 6 — Holochain-signed catalogue proposals
-
-A separate Holochain 0.7 DNA provides agent-authored proposal records. Proposals are unreviewed public metadata, NOT approved or playable media. See [SPRINT-06.md](SPRINT-06.md) for hApp build/install/auth instructions. The Creator Studio now exports the upload receipt JSON that the Catalogue proposals tab can import. This requires a real installed Holochain conductor/app and an app-scoped auth token; no fake signature is generated offline.
+The user has reported **Sprints 1 and 2 working locally**. Chrome MoQ playback/rejoin and Sprint 4 creator preparation passed the user's Linux tests. Sprints 1–4 are merged; Sprint 5 adds an opt-in, local-only resumable upload lab.
 
 ## Sprint 5 — local resumable creator uploads
 
@@ -118,3 +113,13 @@ See SPRINT-01.md for milestones, manual Windows/browser test matrix, known limit
 - HLS.js-backed component for on-demand HLS, native video component for MP4.
 - MoQ is planned as a distinct future live-video adapter, not a fake HLS proxy.
 - Preserve an explicit source transport boundary; no shared music-core refactor in this sprint.
+
+## Sprint 5 local resumable uploads
+
+Run `npm run dev:ingest` to opt in. Uploads are quarantined outside the Vite repository by default at `~/.local/share/holochain-video/creator-uploads`. No authenticated publishing or rights verification is implemented. See [README-sprint5.md](README-sprint5.md).
+
+## Sprint 6 — Agent-authored catalogue proposals
+
+A separate Holochain 0.7 `video_catalogue` DNA, local App API client and explicit metadata sharing step are available behind the **Catalogue proposals** tab. The agent authors immutable **awaiting_review** public metadata containing a source checksum, but the video remains quarantined with no distribution/entitlement or rights approval. The default local App API port is **65001**, pinned in the browser CSP; the Holochain Admin API must not be exposed in the browser. See [README-sprint6.md](README-sprint6.md) and [SPRINT-06.md](SPRINT-06.md).
+
+Sprint 5 resumable upload and checksum passed real-browser tests on Linux, including recovery after service restart. For a new Sprint 6 upload, use `npm run dev:ingest`; run `npm run catalogue:setup` only against an operator-controlled local Holochain conductor.

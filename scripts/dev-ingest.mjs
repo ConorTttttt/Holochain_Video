@@ -28,7 +28,7 @@ for (let i = 0; i < 75; i++) {
 }
 if (!healthy) { stop(); throw new Error('The local upload service did not start. Is 4785 already in use?'); }
 const vite = launch([join(root,'node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port','5173','--strictPort'],
-  {...process.env, HOLO_INGEST_DEV_BRIDGE:'1', VITE_INGEST_BRIDGE:'1'});
+  {...process.env, HOLO_MOQ_DEV_PORT:'5173', HOLO_INGEST_DEV_BRIDGE:'1', VITE_INGEST_BRIDGE:'1'});
 vite.on('exit', code => { stop(); process.exitCode = code ?? 1; });
 service.on('exit', code => {
   if (vite.exitCode === null) { stop(); process.exitCode = code ?? 1; }

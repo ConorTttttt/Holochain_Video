@@ -13,6 +13,9 @@ export function parseLocalConductorPort(port) {
 }
 
 export function selectVideoCatalogueCell(appInfo) {
+  if (appInfo?.installed_app_id !== 'video_catalogue') {
+    throw new Error('Connected hApp is not the installed video_catalogue app.');
+  }
   const roles = appInfo?.cell_info?.video_catalogue;
   if (!Array.isArray(roles)) throw new Error('The connected hApp has no video_catalogue role.');
   const provisioned = roles.find(c => c?.type === CellType.Provisioned);
@@ -20,6 +23,9 @@ export function selectVideoCatalogueCell(appInfo) {
       provisioned.value.cell_id.length !== 2 ||
       !(appInfo.agent_pub_key instanceof Uint8Array)) {
     throw new Error('No provisioned video_catalogue DNA cell and agent were returned.');
+  }
+  if (encodeHashToBase64(provisioned.value.cell_id[1]) !== encodeHashToBase64(appInfo.agent_pub_key)) {
+    throw new Error('Catalogue cell agent differs from the authenticated installed app agent.');
   }
   return { cell_id: provisioned.value.cell_id, agent: appInfo.agent_pub_key };
 }

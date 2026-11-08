@@ -4,19 +4,23 @@ import { parseLocalConductorPort, selectVideoCatalogueCell,
   connectVideoCatalogue, catalogueZomeCall } from '../src/core/catalogue-connection.js';
 import { CellType, fakeAgentPubKey, fakeDnaHash } from '@holochain/client';
 
-const agent = fakeAgentPubKey(12);
+const agent = await fakeAgentPubKey(12);
+const dna = await fakeDnaHash(23);
 const info = {
   installed_app_id:'video_catalogue',
   agent_pub_key:agent,
   cell_info:{ video_catalogue:[
-    {type: CellType.Provisioned, value:{cell_id:[fakeDnaHash(23), agent]}}
+    {type: CellType.Provisioned, value:{cell_id:[dna, agent]}}
   ]}
 };
-test('rejects remote app addresses, invalid ports, wrong hApp role', () => {
+test('rejects remote app addresses, invalid ports, wrong hApp role', async () => {
   assert.equal(parseLocalConductorPort('65001'),65001);
   assert.throws(()=>parseLocalConductorPort('example.com:65001'),/port/);
   assert.throws(()=>parseLocalConductorPort('22'),/port/);
-  assert.throws(()=>selectVideoCatalogueCell({cell_info:{}}),/role/);
+  assert.throws(()=>selectVideoCatalogueCell({...info,installed_app_id:'unrelated'}),/video_catalogue app/);
+  assert.throws(()=>selectVideoCatalogueCell({cell_info:{},installed_app_id:'video_catalogue'}),/role/);
+  const wrongAgent=await fakeAgentPubKey(13);
+  assert.throws(()=>selectVideoCatalogueCell({...info,agent_pub_key:wrongAgent}),/cell agent differs/);
   assert.deepEqual(selectVideoCatalogueCell(info).agent,agent);
 });
 test('connects using app authentication token and uses agent identity from conductor, not UI input', async () => {

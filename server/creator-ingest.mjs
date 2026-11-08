@@ -5,6 +5,7 @@
 import { createServer } from 'node:http';
 import { createReadStream, promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from '@tus/server';
@@ -13,15 +14,36 @@ import { acceptLocalRequest, INGEST_HOST, STUDIO_ORIGIN,
   MAX_UPLOAD_BYTES, parseUploadMetadata, validateUploadId } from '../src/core/upload-policy.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const dataDir = resolve(process.env.HOLO_VIDEO_UPLOAD_HOME || join(root, 'creator-uploads'));
+// Deliberately OUTSIDE the Vite source tree. Vite's development static-file
+// handler is not an access-control boundary, even for non-public/ paths.
+const defaultDataDir = join(homedir(), '.local', 'share', 'holochain-video', 'creator-uploads');
+const dataDir = resolve(process.env.HOLO_VIDEO_UPLOAD_HOME || defaultDataDir);
 const publicDir = join(root, 'public');
-if (dataDir === publicDir || dataDir.startsWith(publicDir + sep)) {
-  throw new Error('Upload data must not be stored in the publicly served directory.');
+const within = (parent, candidate) =>
+  candidate === parent || candidate.startsWith(parent + sep);
+await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
+const [canonicalRoot, canonicalDataDir, canonicalPublicDir] = await Promise.all([
+  fs.realpath(root),
+  fs.realpath(dataDir),
+  fs.realpath(publicDir).catch(error => {
+    if (error.code === 'ENOENT') return publicDir;
+    throw error;
+  })
+]);
+if (within(canonicalRoot, canonicalDataDir) || within(canonicalPublicDir, canonicalDataDir)) {
+  throw new Error('Upload storage must be outside the Vite project root and publicly served directory.');
 }
 const rawDir = join(dataDir, 'raw');
 const receiptDir = join(dataDir, 'receipts');
 await fs.mkdir(rawDir, { recursive: true, mode: 0o700 });
 await fs.mkdir(receiptDir, { recursive: true, mode: 0o700 });
+// Refuse existing raw/receipt symlinks that redirect back into Vite.
+for (const dir of [rawDir, receiptDir]) {
+  const realDir = await fs.realpath(dir);
+  if (within(canonicalRoot, realDir) || within(canonicalPublicDir, realDir)) {
+    throw new Error('Upload storage must be outside the Vite project root and publicly served directory.');
+  }
+}
 
 async function hashFile(filename) {
   const hash = createHash('sha256');
@@ -71,7 +93,7 @@ const tus = new Server({
     }
   },
   // OnUploadFinish is awaited before the completion response.
-  async onUploadFinish(_req, _res, upload) {
+  async onUploadFinish(_req, upload) {
     if (!validateUploadId(upload.id)) throw { status_code: 400, body: 'Invalid upload ID' };
     const path = join(rawDir, upload.id);
     const stat = await fs.stat(path);

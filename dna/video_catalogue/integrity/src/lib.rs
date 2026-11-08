@@ -8,7 +8,7 @@
 use hdi::prelude::*;
 
 #[hdk_entry_helper]
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Debug)]
 pub struct VideoProposal {
     pub schema: String,
     /// String-encoded real Holochain agent initial pubkey, NOT a display name.
