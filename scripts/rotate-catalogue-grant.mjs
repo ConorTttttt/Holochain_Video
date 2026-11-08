@@ -46,11 +46,17 @@ export function findOldGrant(groups, cellId, oldCredentials) {
       // { access_type: 'Assigned', assignees: [AgentPubKey, ...] }.
       // It is NOT the input grant's { type:'assigned', value:{secret,assignees} }.
       const access=grant?.access;
-      if (item?.revoked_at != null || grant?.tag!=='zome-call-signing-key' ||
-          access?.access_type!=='Assigned') continue;
-      const assignees=access.assignees;
+      if (item?.revoked_at != null || grant?.tag!=='zome-call-signing-key') continue;
+      // Holochain 0.7 uses a display string for CapAccessInfo.access_type;
+      // accept the Assigned variant independent of title/lowercase casing.
+      // All other types remain ineligible, even if they contain assignees.
+      const assignees=access?.assignees;
       if (!Array.isArray(assignees) ||
           !assignees.some(key=>isSame(key,oldCredentials.signingKey))) continue;
+      if (typeof access.access_type!=='string' ||
+          access.access_type.toLowerCase()!=='assigned') {
+        throw new GrantAuditError('matching_signer_unrecognised_access_type');
+      }
       if (!(item.action_hash instanceof Uint8Array) || item.action_hash.length!==39) {
         throw new GrantAuditError('invalid_action_hash');
       }

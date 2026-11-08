@@ -56,6 +56,17 @@ test('Holochain 0.7.0 grant audit matches actual desensitized CapAccessInfo, not
   const unrelated={...old,cap_grant:{...old.cap_grant,access:{
     access_type:'Assigned',assignees:[otherSigner]}}};
   assert.equal(findOldGrant([[[dna,agent],[unrelated,old]]],[dna,agent],credentials),old);
+  const lowercase={...old,cap_grant:{...old.cap_grant,access:{
+    access_type:'assigned',assignees:[signingKey]}}};
+  assert.equal(findOldGrant([[[dna,agent],[lowercase]]],[dna,agent],credentials),lowercase);
+  const uppercase={...old,cap_grant:{...old.cap_grant,access:{
+    access_type:'ASSIGNED',assignees:[signingKey]}}};
+  assert.equal(findOldGrant([[[dna,agent],[uppercase]]],[dna,agent],credentials),uppercase);
+  const unknown={...old,cap_grant:{...old.cap_grant,access:{
+    access_type:'Unknown',assignees:[signingKey]}}};
+  assert.throws(()=>findOldGrant([[[dna,agent],[unknown]]],[dna,agent],credentials),
+    /matching_signer_unrecognised_access_type/);
+
   assert.equal(findOldGrant([[[dna,agent],[{...old,revoked_at:123},old]]],[dna,agent],credentials),old);
   assert.throws(()=>findOldGrant([[[dna,agent],[old,old]]],[dna,agent],credentials),/ambiguous_signing_key_match/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,revoked_at:123}]]],[dna,agent],credentials),/no_active_signing_key_match/);
@@ -67,7 +78,7 @@ test('Holochain 0.7.0 grant audit matches actual desensitized CapAccessInfo, not
   }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,cap_grant:{
     ...old.cap_grant,access:{access_type:'Transferable',assignees:[signingKey]}
-  }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
+  }}]]],[dna,agent],credentials),/matching_signer_unrecognised_access_type/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,cap_grant:{
     ...old.cap_grant,tag:'another-grant'
   }}]]],[dna,agent],credentials),/no_active_signing_key_match/);
