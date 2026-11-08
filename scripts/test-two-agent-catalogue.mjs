@@ -6,6 +6,7 @@
 import { AdminWebsocket, AppWebsocket, CellType, encodeHashToBase64 } from '@holochain/client';
 import { promises as fs } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { assertOfflineCatalogueTestNetwork } from './catalogue-test-network.mjs';
 
 const ORIGIN='http://127.0.0.1:5173';
 const settings={};let acknowledged=false;
@@ -30,9 +31,9 @@ try{
     .split(/\r?\n/).filter(Boolean);
   if(roots.length!==1)throw Error('Expected exactly one throwaway conductor in sandbox.');
   const config=await fs.readFile(join(roots[0],'conductor-config.yaml'),'utf8');
-  if(/(?:bootstrap_url|relay_url):\s*['"]?(?:https?|wss?):/i.test(config)) {
-    throw Error('External bootstrap/relay is configured; refusing permanent test writes.');
-  }
+  // 'hc sandbox create network mem' can retain public Holochain defaults.
+  // Refuse any non-loopback bootstrap/relay before writing immutable DHT data.
+  assertOfflineCatalogueTestNetwork(config);
   const happ=resolve(settings['--happ']);
   await fs.access(happ);
   admin=await AdminWebsocket.connect({
