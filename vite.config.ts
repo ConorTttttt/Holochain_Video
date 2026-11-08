@@ -1,18 +1,30 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import {
+  parseDevPort, devOrigin, httpRequestAllowed, websocketAllowed, cspForPort
+} from './scripts/moq-dev-config.mjs';
 
 // Explicit, LOCAL DEVELOPMENT ONLY. The existing Rust app-web has an
 // unauthenticated controller bound to loopback. Never ship this proxy as a
-// production/public streaming endpoint. Keep Vite on 127.0.0.1:5173.
+// production/public streaming endpoint. Vite stays on 127.0.0.1; the port is
+// 5173 unless HOLO_MOQ_DEV_PORT selects another (validated, see moq-dev-config).
 const moq = process.env.HOLO_MOQ_DEV_BRIDGE === '1';
-const localOrigin = 'http://127.0.0.1:5173';
+const devPort: number = parseDevPort(process.env.HOLO_MOQ_DEV_PORT);
+const localOrigin = devOrigin(devPort);
+// Keeps the strict CSP (no wildcard) in step with the selected HMR port.
+const cspPort = () => ({
+  name: 'local-dev-csp-port',
+  apply: 'serve' as const,
+  transformIndexHtml: (html: string) => cspForPort(html, devPort)
+});
+// Watch ownership is enforced by the Rust service itself (scoped stop + bearer token); this
+// bridge is only a same-origin proxy and keeps the Host / Origin / WebSocket checks.
 const localBridgeGuard = () => ({
   name: 'local-moq-guard',
   configureServer(server: import('vite').ViteDevServer) {
     server.middlewares.use((req, res, next) => {
       if (!req.url?.startsWith('/moq-lab/')) return next();
-      if (req.headers.host !== '127.0.0.1:5173' ||
-          (req.method !== 'GET' && req.headers.origin !== localOrigin)) {
+      if (!httpRequestAllowed({ method: req.method, host: req.headers.host, origin: req.headers.origin }, devPort)) {
         res.writeHead(403, { 'Content-Type': 'text/plain' });
         res.end('Local MoQ bridge rejects this origin');
         return;
@@ -23,10 +35,10 @@ const localBridgeGuard = () => ({
 });
 export default defineConfig({
   base: './',
-  plugins: [react(), ...(moq ? [localBridgeGuard()] : [])],
+  plugins: [react(), cspPort(), ...(moq ? [localBridgeGuard()] : [])],
   server: {
     host: '127.0.0.1',
-    port: 5173,
+    port: devPort,
     strictPort: true,
     ...(moq ? {
       proxy: {
@@ -45,8 +57,7 @@ export default defineConfig({
               }
             });
             proxy.on('proxyReqWs', (forwarded: any, req: any, socket: any) => {
-              if (req.headers.host !== '127.0.0.1:5173' ||
-                  req.headers.origin !== localOrigin) {
+              if (!websocketAllowed({ host: req.headers.host, origin: req.headers.origin }, devPort)) {
                 socket.destroy();
                 return;
               }

@@ -2,7 +2,7 @@
 
 Video-first project exploring a shared browser/Electron player, adaptive HLS on-demand playback, a separate Holochain MOQ live-video laboratory, and independent creator preparation.
 
-## Current development branches (stacked drafts)
+## Sprint 4 creator preparation and integrated video foundation
 
 | Sprint | Focus | Pull request |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Video-first project exploring a shared browser/Electron player, adaptive HLS on-
 | 3 | Local MoQ/QUIC browser service and AV1 WebCodecs live-video lab | [PR #3](https://github.com/ConorTttttt/Holochain_Video/pull/3) |
 | **4** | **Creator Studio and local FFmpeg preparation pipeline** | [PR #4](https://github.com/ConorTttttt/Holochain_Video/pull/4) |
 
-The user has reported **Sprints 1 and 2 working locally**. Sprint 3 real MoQ/QUIC streaming and Sprint 4 actual creator preparation on a user's device remain unvalidated. PRs are drafts and must be merged in dependency order.
+Sprints 1–3 are merged into `main`. Chrome MoQ/QUIC video playback, leave/rejoin and tab-close cleanup passed the user's manual tests. Sprint 4 adds an unpublished local creator workflow; on-device Creator Studio acceptance and production rights verification remain separate gates.
 
 ## Sprint 4 quick start (current branch)
 

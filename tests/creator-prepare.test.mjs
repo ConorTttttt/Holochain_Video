@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, statSync, existsSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync, existsSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -46,6 +46,15 @@ test('refuses output inside publicly served assets', () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /public/);
   assert.equal(existsSync(resolve('public/creator-film')), false);
+});
+test('refuses output through symlink into the publicly served directory', () => {
+  const alias = join(tmp, 'public-alias');
+  symlinkSync(resolve('public'), alias, 'dir');
+  const target = join(alias, 'symlinked-creator-film');
+  const result = run(input, goodDraft, target);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /public/);
+  assert.equal(existsSync(resolve('public/symlinked-creator-film')), false);
 });
 test('refuses malformed/licence-unconfirmed rights before creating an output', () => {
   const badFile = join(tmp, 'invalid-draft.json');
