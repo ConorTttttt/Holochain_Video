@@ -55,6 +55,9 @@ test('Holochain 0.7 grant audit handles secret-free listing and requires unique 
   const unrelated={...old,cap_grant:{...old.cap_grant,access:{
     type:'assigned',value:{assignees:[otherSigner]}}}};
   assert.equal(findOldGrant([[[dna,agent],[unrelated,old]]],[dna,agent],credentials),old);
+  const bareArrayAccess={...old,cap_grant:{...old.cap_grant,access:{
+    type:'assigned',value:[signingKey]}}};
+  assert.equal(findOldGrant([[[dna,agent],[bareArrayAccess]]],[dna,agent],credentials),bareArrayAccess);
   assert.equal(findOldGrant([[[dna,agent],[{...old,revoked_at:123},old]]],[dna,agent],credentials),old);
   assert.throws(()=>findOldGrant([[[dna,agent],[old,old]]],[dna,agent],credentials),/ambiguous_signing_key_match/);
   assert.throws(()=>findOldGrant([[[dna,agent],[{...old,revoked_at:123}]]],[dna,agent],credentials),/no_active_signing_key_match/);
