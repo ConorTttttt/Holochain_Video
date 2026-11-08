@@ -89,3 +89,26 @@ h2 { letter-spacing: -.045em; }
 .visually-hidden { position: absolute; height: 1px; width: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; padding: 0; }
 @media (max-width: 1120px) { .work-grid { grid-template-columns: 1fr; } .side-column { display: grid; grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .sidebar { display: none; } .content { padding: 20px 14px; } .topbar { align-items: start; } .topbar h1 { font-size: 20px; } .chip { display: none; } .hero-art { display: none; } .welcome { padding: 24px 19px; } .source-form { flex-wrap: wrap; } .source-form input { flex-basis: 100%; } .side-column { grid-template-columns: 1fr; } .player-footer { flex-direction: column; align-items: start; } .diagnostics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.sidebar-link { border: 1px solid transparent; color: #bacbe0; background: transparent; padding: 13px; margin-top: 11px; border-radius: 8px; font-size: 13px; text-align: left; cursor: pointer; }
+.sidebar-link:hover { background: #142a45; }
+.sidebar-link.nav-current { background: #17304f; border: 1px solid #2d5484; color: #dceaff; }
+.live-lab { min-height: 540px; }
+.live-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 20px 0; }
+.live-head h2 { font-size: 26px; margin: 9px 0; }
+.live-head p { color: #a3b5ca; font-size: 13px; line-height: 1.6; max-width: 630px; }
+.live-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; margin: 18px 0; }
+.live-view,.live-sessions { min-width: 0; background: #101a29; border: 1px solid #2c3a50; border-radius: 12px; overflow: hidden; }
+.live-sessions { padding: 20px; }
+.live-canvas-wrap { background: #02060d; position: relative; aspect-ratio: 16/9; }
+.live-canvas-wrap canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.live-badge { position: absolute; left: 14px; top: 14px; font-size: 11px; padding: 7px 10px; border: 1px solid #a13c51; border-radius: 6px; background: #401a2a; color: #ffd2dc; font-weight: 800; letter-spacing: .06em; }
+.live-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; color: #a8c5e0; font-size: 12px; }
+.live-controls button { border: 1px solid #42617d; background: #1c3550; color: #e6f3fd; padding: 9px 12px; border-radius: 7px; }
+.live-controls button:disabled { opacity: .4; cursor: not-allowed; }
+.live-view > .hint { padding: 0 20px 12px; }
+.live-session { border-top: 1px solid #2b3b50; padding: 14px 0; }
+.live-session h4 { margin: 0 0 8px; font-size: 14px; }
+.live-session p { margin: 5px 0 10px; overflow-wrap: anywhere; }
+.live-session .primary-button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 1120px) { .live-grid { grid-template-columns: 1fr; } }
