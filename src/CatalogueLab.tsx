@@ -45,14 +45,20 @@ export function CatalogueLab() {
     if (busy || connected.current) return;
     setBusy(true); setError(''); setStatus('Connecting to local Holochain conductor…');
     try {
-      const conn = await connectVideoCatalogue({port, token, authBundle: localAuth.current});
+      // A file-imported token stays in the ref only; it is never put into the
+      // input, because React mirrors a controlled value into the DOM attribute.
+      const conn = await connectVideoCatalogue({
+        port, token: token || localAuth.current?.token, authBundle: localAuth.current
+      });
       connected.current = conn;
       setConnection(conn);
       setToken(''); // do not retain app auth token in component state
       localAuth.current=null;
-      setStatus('Connected as ' + conn.agentB64);
+      setStatus('Connected as ' + conn.agentB64 + (conn.signingVerified ? ' · signed call verified' : ''));
       await refresh(conn);
     } catch (e) {
+      // Errors are classified in catalogue-connection and never carry raw
+      // conductor text; still redact a typed token defensively.
       const reason=String(e instanceof Error ? e.message : e);
       setError(token ? reason.replaceAll(token, '[REDACTED]') : reason);
       setStatus('Not connected');
@@ -85,7 +91,7 @@ export function CatalogueLab() {
       if (file.size > 16 * 1024) throw new Error('Authentication file too large.');
       const bundle=parseCatalogueAuthFile(JSON.parse(await file.text()));
       localAuth.current=bundle;
-      setPort(String(bundle.port));setToken(btoa(String.fromCharCode(...bundle.token)));
+      setPort(String(bundle.port));setToken('');
       setAuthFileName(file.name);
       setError('');setStatus('Private local signing grant loaded in page memory; connect to use it.');
     } catch (e) {
@@ -149,7 +155,7 @@ export function CatalogueLab() {
         <label className="studio-field">App-scoped authentication token (memory only)
           <input type="password" autoComplete="off" spellCheck={false} aria-label="App authentication token"
             value={token} onChange={e=>setToken(e.target.value)} disabled={!!connection}
-            placeholder="Base64 app-scoped token (or import private auth file)"/>
+            placeholder={authFileName ? 'Using token from imported private file (hidden)' : 'Base64 app-scoped token (or import private auth file)'}/>
         </label>
         <div className="studio-actions">
           {connection

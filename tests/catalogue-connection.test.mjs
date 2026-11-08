@@ -27,7 +27,7 @@ test('connects using app authentication token and uses agent identity from condu
   let passed, call;
   const fake = {
     appInfo:async()=>info,
-    callZome:async args=>{call=args;return 'signed-hash';},
+    callZome:async args=>{call=args;return args.fn_name==='my_agent_key'?agent:'signed-hash';},
     client:{close:async()=>{}}
   };
   const c=await connectVideoCatalogue({
@@ -59,7 +59,61 @@ test('conductor token rejection and unreachable conductor are distinct, non-leak
   const rejected=classifyConnectError(new Error('could not connect to ws://127.0.0.1:65001/ due to an invalid app authentication token - close code 1005'));
   assert.match(rejected.message,/expired, already used, or rejected/);
   assert.doesNotMatch(rejected.message,/65001|1005/);
-  assert.match(classifyConnectError(new Error('ECONNREFUSED')).message,/Unable to reach local Holochain App API/);
+  assert.match(classifyConnectError(new Error('ECONNREFUSED')).message,/Unable to open the local Holochain App API/);
   await assert.rejects(_connect({port:65001,token:Array.from({length:64},(_,i)=>i),
     connect:async()=>{throw new Error('invalid app authentication token');}}),/rejected/);
+});
+
+import { classifyCatalogueError, wsClientOptionsForRuntime, scrubConductorText } from '../src/core/catalogue-connection.js';
+import { HolochainError } from '@holochain/client';
+
+test('browser runtime never passes Node ws options as WebSocket subprotocols', async () => {
+  assert.equal(wsClientOptionsForRuntime(true), undefined);
+  assert.deepEqual(wsClientOptionsForRuntime(false), { origin: 'http://127.0.0.1:5173' });
+  let passed;
+  await _connect({ port: 65001, token: Array.from({length:32},(_,i)=>i), wsClientOptions: null, verifySigning: false,
+    connect: async arg => { passed = arg; return { appInfo: async () => info, client: { close: async () => {} } }; } });
+  assert.equal('wsClientOptions' in passed, false);
+});
+
+test('connect verifies a signed my_agent_key call matches the authenticated agent', async () => {
+  const other = await fakeAgentPubKey(99);
+  let closed = false;
+  await assert.rejects(_connect({ port: 65001, token: Array.from({length:32},(_,i)=>i),
+    connect: async () => ({ appInfo: async () => info, callZome: async () => other, client: { close: async () => { closed = true; } } }) }),
+    e => e.code === 'wrong_cell');
+  assert.equal(closed, true);
+  await assert.rejects(_connect({ port: 65001, token: Array.from({length:32},(_,i)=>i),
+    connect: async () => ({ appInfo: async () => info, client: { close: async () => {} },
+      callZome: async () => { throw new HolochainError('NoSigningCredentialsForCell', 'no signing credentials have been authorized'); } }) }),
+    e => e.code === 'signing_missing');
+});
+
+test('every catalogue failure class has a distinct code and leaks no secret', () => {
+  const capHex = 'ab'.repeat(64);
+  const cases = [
+    [new HolochainError('InvalidTokenError', 'could not connect due to an invalid app authentication token - close code 1005'), 'token_rejected'],
+    [new HolochainError('ConnectionError', 'could not connect to Holochain Conductor API at ws://127.0.0.1:65001/ - undefined'), 'unavailable'],
+    [new HolochainError('ConnectionError', 'could not connect - Error: Unexpected server response: 400'), 'origin_rejected'],
+    [Object.assign(new Error('Aborted(CompileError: WebAssembly.instantiate(): violates the following Content Security Policy directive)'), { name: 'RuntimeError' }), 'wasm_blocked'],
+    [Object.assign(new Error("Failed to construct 'WebSocket': The subprotocol '[object Object]' is invalid."), { name: 'SyntaxError' }), 'ws_client_invalid'],
+    [Object.assign(new Error('Refused to connect because it violates connect-src'), { name: 'SecurityError' }), 'ws_csp_blocked'],
+    [new HolochainError('NoSigningCredentialsForCell', 'no signing credentials have been authorized for cell'), 'signing_missing'],
+    [new HolochainError('zome_call_unauthorized', 'Call was not authorized with reason BadCapGrant, cap secret Some(' + capHex + ')'), 'grant_rejected'],
+    [new HolochainError('AppNotFound', 'App info not found.'), 'app_not_found'],
+    [new HolochainError('WebsocketClosedError', 'Websocket is not open'), 'connection_closed'],
+    [new HolochainError('ClientClosedWithPendingRequests', 'client closed with pending requests - close event code: 1006'), 'connection_closed'],
+    [new HolochainError('ribosome_error', 'Wasm runtime error: Guest("rights_verified must be false ' + capHex + '")'), 'zome_rejected'],
+    [new Error('Request timed out in 30000 ms: call_zome'), 'timeout']
+  ];
+  const seen = new Set();
+  for (const [err, code] of cases) {
+    const out = classifyCatalogueError(err);
+    assert.equal(out.code, code, err.message);
+    assert.doesNotMatch(out.message, new RegExp(capHex));
+    seen.add(out.code);
+  }
+  assert.equal(seen.size, 12);
+  assert.match(classifyCatalogueError(cases[11][0]).message, /rights_verified must be false/);
+  assert.equal(scrubConductorText('key [' + Array(32).fill(7).join(',') + '] end'), 'key [redacted] end');
 });
