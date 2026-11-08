@@ -1,7 +1,7 @@
 # Sprint 03 — Holochain MOQ live-video integration (development spike)
 
 ## Important status
-Built atop **Sprint 2**, which itself builds on unmerged Sprint 1. Draft PR #3 should target **sprint-2/vod-quality** until #2 merges. **Do not claim production MoQ streaming based on passing CI**: CI uses a mock Rust-compatible local API for controller/proxy and JavaScript unit tests for WebCodecs frame state. A real Holochain conductor, MoQ/QUIC publisher and AV1 WebCodecs browser must still be tested together.
+Sprint 1 (PR #1) and Sprint 2 (PR #2) are merged to `main`; PR #3 targets `main`. **Do not claim production MoQ streaming based on passing CI**: CI uses a mock Rust-compatible local API for controller/proxy and JavaScript tests for WebCodecs state. A separate two-conductor, real-MoQ Chrome test succeeded on the **combined PR #10 frontend + Rust watch-ownership backend**, not the original PR #3 frontend alone.
 
 ## Findings from the existing holochain-moq repository
 - Rust crate: [crates/app-web](https://github.com/ConorTttttt/holochain-moq/tree/main/crates/app-web).
@@ -78,9 +78,19 @@ The automated live-ui test starts a **test-only** mock on 127.0.0.1:4480, Vite o
 - [x] Source-level local service API audit and protocol mapping.
 - [x] Independent live tab, source parser and decoder with explicit stop/reconnect epoch logic.
 - [x] Opt-in localhost proxy, HTTP and WebSocket controls.
-- [ ] Node unit tests, TypeScript/Vite, VOD regression and mock-controller Chromium CI verified.
-- [ ] Run real Holochain / MoQ/QUIC synthetic publisher → Chrome / Electron WebCodecs canvas. This is a **manual integration gate**.
+- [x] Node unit tests (24/24 locally on PR #3), fixture/VOD package tests (1/1 each), TypeScript/Vite build and mock-controller Chromium CI verified on the PR #3 branch.
+- [x] Real two-conductor Holochain discovery → synthetic AV1 publisher → MoQ/QUIC → Rust app-web → Chrome WebCodecs playback reported working **with downstream PR #10 and the corresponding updated Rust backend** (2026-11-08). This **does not** verify standalone PR #3 compatibility against that newer Rust API; Electron live decoding remains untested.
 - [ ] Validate 10 minutes of continuous real live video, 5 publisher reconnects, private-session denied admission, browser close/watch cleanup, no duplicated WebSockets.
 - [ ] Add real audio via upstream audio transport/browser decoder with measured AV sync.
 - [ ] Production-authenticated gateway design, browser capabilities and HTTPS/WSS security review.
-- [ ] Retain the separate known Linux Electron launch failure for later troubleshooting.
+- [x] Sprint 1 Linux Electron launch/fullscreen issue was resolved; Sprint 3 live-MoQ Electron playback is separately untested.
+
+## Real-browser integration finding — 2026-11-08
+- **Environment:** separate Holochain conductor ports `4601` (publisher) and `4602` (viewer), Rust app-web controller `127.0.0.1:4480`, synthetic public session `Sprint 3 live video test`, browser development bridge `5178`. The watch-ownership-compatible **Holochain Video PR #10 frontend** was used because the Rust backend uses watch ID/token enforcement absent from the original PR #3 API client.
+- **Holochain discovery:** Rust `GET /api/sessions` exposed the live session advertised by the publisher conductor. This was a real conductor/DHT test, not the mocked CI controller.
+- **Rust media diagnostics:** one real watch reported 293 AV1 objects received, 59 keyframes received, 67 objects forwarded and 226 queue drops. Another bounded timing window recorded 512 forwarded objects, of which 102 were keyframes. These are separate samples and are **not** a stable playback-performance benchmark; investigate queue loss under load.
+- **Firefox trial:** video canvas remained black, with received-frame counter increasing and zero decoded/displayed. A diagnostic shim intercepted 29 keyframe decode calls and logged 28 asynchronous WebCodecs errors: `The given encoding is not supported.` This is a tested browser limitation in this environment, not proof that the Rust publisher omitted keyframes.
+- **Chrome trial:** user confirmed real live synthetic video playback works using the PR #10 frontend. Exact Chrome FPS and frame counters were not supplied, so sustained AV1 quality targets remain unverified.
+- **Watch cleanup:** after leaving, Rust `GET /api/state` returned `state: ready` and `watch: null`; do not infer untested multi-tab/abandoned-watch safety from this normal leave alone.
+- **Still open:** ≥10-minute continuous live run, repeated publisher reconnections, private-session denial and multi-client ownership checks on this exact environment; live audio; Firefox decoding; Sprint 3 Electron/WebCodecs acceptance; production authenticated gateway and network exposure review.
+- **Integration dependency:** merge or coordinate Holochain Video PRs #9 and #10 with the Rust watch-ownership PR #1; the early PR #3 client calls the now-removed unscoped `POST /api/watch/stop`, so it must not be described as independently compatible with the updated backend.
