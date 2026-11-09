@@ -1,0 +1,39 @@
+name: Sprint 8 core viewing experience
+on:
+  push:
+    branches: ['sprint-8/**']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  viewer-and-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm install --no-audit --no-fund
+      - name: Generate local MP4/HLS demo fixtures
+        run: npm run demo:vod
+      - name: Existing and new viewer policy tests
+        run: npm run test && npm run test:viewer
+      - name: Creator, VOD, resume and upload regressions
+        run: npm run test:creator && npm run test:vod && npm run test:fixtures && npm run test:ingest
+      - name: TypeScript and Vite production build
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end viewer, player, Creator Studio and rights-review UI
+        run: npm run test:browser
+      - name: MoQ mock-controller UI regression
+        run: npm run test:live-ui
+      - name: Real private local tus upload browser regression
+        run: npm run test:upload-ui
+      - name: Browser traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprint-8-playwright-traces
+          path: test-results/
+          if-no-files-found: ignore
