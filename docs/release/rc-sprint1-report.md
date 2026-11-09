@@ -46,7 +46,7 @@ Local tools: Node 22.23.4, npm 10.9.9, Rust 1.99.0, FFmpeg 8.0.1, Playwright Chr
 | cargo test --offline --manifest-path dna/video_catalogue/Cargo.toml | PASS 4 integrity tests; coordinator/doc tests empty |
 | RUSTFLAGS='--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined' cargo build --offline --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown | PASS both zomes |
 
-Initial sandbox runs could not spawn FFprobe or access network; rerunning with appropriate execution permissions resolved that environment restriction. An initial browser run exposed the stale reviewer mock, absent packaged fixture (following blocked FFprobe), and shared artifact directory collisions; these were corrected and the full browser suite passed. No unresolved local test failure remains. Hosted consolidated CI status must be read on the final PR head before merge; do not infer it from local success.
+Initial sandbox runs could not spawn FFprobe or access network; rerunning with appropriate execution permissions resolved that environment restriction. An initial browser run exposed the stale reviewer mock, absent packaged fixture (following blocked FFprobe), and shared artifact directory collisions; these were corrected and the full browser suite passed. No unresolved local test failure remains. Hosted CI is BLOCKED: [run 42666014611](https://github.com/ConorTttttt/Holochain_Video/actions/runs/42666014611) failed before runner assignment for both jobs (runner_id=0, no steps, no logs). One retry failed the same way. The check-run annotations needed for the exact cause cannot be retrieved through the available endpoint allowlist; no billing/policy root cause is assumed. See [#31](https://github.com/ConorTttttt/Holochain_Video/issues/31). Re-run on the final head after the host/account constraint is resolved; local success is not green CI.
 
 ## Security and limitations
 
@@ -66,4 +66,11 @@ Issues #20–29 were created with priority, scope, dependencies and acceptance c
 
 ## Review transition
 
-Working branch: release/rc1-sprint1-consolidation. Review the consolidated diff against latest main and require application/Holochain CI on its final head. Resolve or explicitly accept manual gates before calling RC Sprint 1 complete. Merge only via the reviewed PR, retaining feature ancestry where practical. Do not independently merge historical PR #7/#8 afterward; maintainers should record that their heads are incorporated and close/supersede only through this transition. They remain open and untouched during consolidation.
+Working branch: [release/rc1-sprint1-consolidation](https://github.com/ConorTttttt/Holochain_Video/tree/release/rc1-sprint1-consolidation). Consolidation [draft PR #30](https://github.com/ConorTttttt/Holochain_Video/pull/30) is available for review. Implementation commit: `2901973`; merges: `815522b`, `32a1c99`. Review the consolidated diff against latest main and require application/Holochain CI on its final head. Resolve or explicitly accept manual gates before calling RC Sprint 1 complete. Merge only via the reviewed PR, retaining feature ancestry where practical. Do not independently merge historical PR #7/#8 afterward; maintainers should record that their heads are incorporated and close/supersede only through this transition. They remain open and untouched during consolidation.
+
+## Completion accounting
+
+- Complete: remote PR/branch/discussion audit; latest main baseline; ancestry-preserving Sprint 7/8 integration; security conflict resolution; executable local JavaScript/TypeScript/Rust/WASM/browser/MoQ tests; regression workflow; documentation and actionable release issues; pushed draft PR.
+- Blocked: green hosted consolidated CI (#31), host security evidence (#21), isolated real-agent evidence (#20/#22), independent maintainer review and acceptance. Milestone assignment needs an available authenticated management route. These criteria are not marked complete.
+- Deliberately deferred release acceptance: Windows and real cross-platform/endurance/MoQ evidence (#28/#29). Provisional design and bundle-size improvements do not block the development integration.
+- Safety: original worktree's untracked package-lock.json and test-results remain intact; no main merge, feature-branch rewrite/closure, real-network metadata write or host mutation occurred.
