@@ -24,7 +24,7 @@ cargo test --locked --manifest-path dna/video_catalogue/Cargo.toml
 RUSTFLAGS='--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined' cargo build --locked --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
 ```
 
-`.github/workflows/ci.yml` replaces eight duplicated historical sprint workflows with two required regression jobs: application and Holochain. Both run on pull requests and main/release pushes. Browser failure traces go to separate test-results/browser, moq and ingest directories and are uploaded on failure. npm ci and Cargo --locked make dependency resolution reproducible.
+`.github/workflows/ci.yml` replaces eight duplicated historical sprint workflows with two hosted regression jobs: application and Holochain. Their matrix is also available through the local runner without paid runners; any change to protected-branch acceptance requires explicit maintainer approval. Both run on pull requests and main/release pushes. Browser failure traces go to separate test-results/browser, moq and ingest directories and are uploaded on failure. npm ci and Cargo --locked make dependency resolution reproducible.
 
 Ingest Node tests use mkdtemp storage and refuse an already served 4785. Upload Playwright allocates its own temporary storage; dev-ingest preflights the port before requests. Browser suites never reuse existing Vite servers. On a host with existing services, use an isolated network namespace rather than stopping or reusing them. Consolidation used `unshare -Urn bash`, brought up only its loopback with `ip link set lo up`, then ran each suite inside it. No real upstream service is reachable there.
 

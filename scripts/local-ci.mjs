@@ -91,7 +91,12 @@ async function parent() {
     });
     const finished = JSON.parse(readFileSync(env.LOCAL_CI_REPORT,'utf8'));
     Object.assign(report,finished);
-    if (code !== 0 || !report.complete) { report.status='FAIL'; report.error ||= 'Isolation or worker failed; no required checks may be inferred as passed. See isolation.log.'; }
+    if (code !== 0 || !report.complete) {
+      report.status='FAIL';
+      report.error ||= report.complete
+        ? 'Required checks failed: ' + report.steps.filter(s=>s.status!=='PASS').map(s=>s.id).join(', ')
+        : 'Isolation or worker failed; required checks were not completed. See isolation.log if present.';
+    }
     const artifacts = join(source,'test-results');
     if (existsSync(artifacts)) cpSync(artifacts,join(output,'artifacts'),{recursive:true});
     const logs = join(source,'local-ci-logs');
@@ -149,6 +154,7 @@ async function worker() {
     report.versions.npm=capture('npm',['--version']);
     report.versions.rust=capture('rustc',['--version']);
     report.versions.cargo=capture('cargo',['--version']);
+    report.versions.rustTargets=capture('rustup',['target','list','--installed']).split('\n');
     report.versions.ffmpeg=capture('ffmpeg',['-version']).split('\n')[0];
     report.versions.ffprobe=capture('ffprobe',['-version']).split('\n')[0];save();
     const npm = async (name,kind='node',skips=0) => execute(name.replaceAll(':','-'),'npm',['run',name],kind,skips);
