@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fakeAgentPubKey, fakeDnaHash } from '@holochain/client';
 import { restrictAdminOrigins, hardenSandbox } from '../scripts/harden-catalogue-sandbox.mjs';
 import { findOldGrant } from '../scripts/rotate-catalogue-grant.mjs';
-import { assertOfflineCatalogueTestNetwork } from '../scripts/catalogue-test-network.mjs';
+import { assertOfflineCatalogueTestNetwork, assertLoopbackNamespace } from '../scripts/catalogue-test-network.mjs';
 import { isAccidentalSyntheticReceipt, auditCandidates } from '../scripts/audit-synthetic-uploads.mjs';
 
 test('admin origin hardener preserves all other sandbox settings and fails closed', async () => {
@@ -141,4 +141,40 @@ test('two-agent harness requires explicit disconnected localhost bootstrap and r
     /advanced network overrides are not allowed/);
   assert.throws(()=>assertOfflineCatalogueTestNetwork('not a network config'),
     /network section missing/);
+});
+
+
+test('offline guard accepts only the approved literal plaintext flag with pinned endpoints',()=>{
+  const base="network:\n  bootstrap_url: 'http://127.0.0.1:9/'\n  relay_url: 'http://127.0.0.1:9/'\n";
+  for(const value of ['  advanced: null','  advanced: ~',
+    '  advanced: { irohTransport: { relayAllowPlainText: true } }',
+    '  advanced: {"irohTransport":{"relayAllowPlainText":true}}',
+    '  advanced:\n    irohTransport:\n      relayAllowPlainText: true']) {
+    assert.equal(assertOfflineCatalogueTestNetwork(base+value+'\n'),true);
+  }
+  for(const value of ['{}','[]','false','{irohTransport:{relayAllowPlainText:false}}',
+    '{irohTransport:{relayAllowPlainText:"true"}}',
+    '{irohTransport:{relayAllowPlainText:true,relayUrl:"https://public.invalid"}}',
+    '{irohTransport:{relayAllowPlainText:true},coreBootstrap:{serverUrl:"https://public.invalid"}}',
+    '{irohTransport:{relayAllowPlainText:true},irohTransport:{relayAllowPlainText:true}}',
+    '*policy','&policy {irohTransport:{relayAllowPlainText:true}}',
+    '{"iroh Transport":{"relayAllowPlainText":true}}']) {
+    assert.throws(()=>assertOfflineCatalogueTestNetwork(base+'  advanced: '+value+'\n'),/advanced network overrides/);
+  }
+  for(const suffix of ['\n  advanced: null','\n      relayUrl: https://public.invalid','\n    coreBootstrap: {}']) {
+    assert.throws(()=>assertOfflineCatalogueTestNetwork(base+'  advanced:\n    irohTransport:\n      relayAllowPlainText: true'+suffix+'\n'),/advanced network overrides/);
+  }
+  for(const url of ['https://127.0.0.1:9/','http://127.0.0.1:9','http://localhost:9/','http://127.0.0.1:9/#x','https://public.invalid/']) {
+    assert.throws(()=>assertOfflineCatalogueTestNetwork((base+'  advanced: {irohTransport: {relayAllowPlainText: true}}').replace('relay_url: \'http://127.0.0.1:9/\'','relay_url: '+url)),/public bootstrap\/relay refused/);
+  }
+  assert.throws(()=>assertOfflineCatalogueTestNetwork(base+'  advanced: null\nnetwork:\n  advanced: null'),/network section missing or duplicated/);
+});
+test('real-agent execution requires a verified new loopback-only namespace',()=>{
+  const good={network:'net:[123]',parentNetwork:'net:[456]',interfaces:[{ifname:'lo',flags:['UP','LOOPBACK']}],routesV4:'',routesV6:''};
+  assert.equal(assertLoopbackNamespace(good),true);
+  for(const change of [{parentNetwork:undefined},{parentNetwork:good.network},{interfaces:[]},
+    {interfaces:[...good.interfaces,{ifname:'eth0',flags:['UP']}]},{interfaces:[{ifname:'lo',flags:[]}]},
+    {routesV4:'default via 10.0.0.1'},{routesV6:'default via fe80::1'}]) {
+    assert.throws(()=>assertLoopbackNamespace({...good,...change}),/loopback-only network namespace/);
+  }
 });

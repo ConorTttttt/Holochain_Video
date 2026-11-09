@@ -1,0 +1,406 @@
+{
+  "schema": "holochain-video.authority-acceptance.v1",
+  "commit": "f08712d80969eb9e4e16a604da18a00203529ccf",
+  "dirty": false,
+  "sourceSha256": "c720c050b704ee78cf421530152e25dbf45d8c7f1d00107ee4e5257d2abd8a76",
+  "startedAt": "2026-11-09T19:41:23.414Z",
+  "status": "FAIL",
+  "isolation": {
+    "namespaceCapabilities": [
+      "NET_BIND_SERVICE"
+    ],
+    "filesystem": "minimal-mount-namespace-root-tools-and-temp-only",
+    "hostServicePortsAvailable": [
+      5173,
+      4785,
+      4480,
+      65000,
+      65001
+    ],
+    "type": "unprivileged-user-network-pid-namespace",
+    "network": "net:[4026533693]",
+    "interfaces": [
+      "lo"
+    ],
+    "externalRoutes": 0,
+    "temporaryHome": true,
+    "trackedSourceSnapshot": true
+  },
+  "versions": {
+    "node": "v22.23.4",
+    "npm": "10.9.9",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "rustTargets": [
+      "wasm32-unknown-unknown",
+      "x86_64-pc-windows-gnu",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
+    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers",
+    "holochain": "holochain 0.7.0",
+    "bootstrapRelay": "kitsune2_bootstrap_srv 0.5.1"
+  },
+  "agents": [
+    {
+      "name": "Alice",
+      "publicKey": "uhCAkamoW1DeayJN59ptpzvl11EXLCnj3PPUHiwmhc-KphOcaV_sx"
+    },
+    {
+      "name": "Bob",
+      "publicKey": "uhCAk9gUYhLt0l6wiu-dOUzWK5r4JvhFh2p6YSu-Mt1zqJcQtfwEX"
+    },
+    {
+      "name": "Charlie",
+      "publicKey": "uhCAktmvgeAYn0yP0Wdy3wwNjk0bHeNsX-m6WZmdCog4mRKc02lUJ"
+    }
+  ],
+  "dna": {
+    "sprint6Revision": "a018f085c3f3db48faf07c3fb53f85a523d27b3f",
+    "sprint6": "uhC0kEZsIwZ8DWxGFrm78pxWtwEKCPKAxikX_2G73YpNaFt-9Emji",
+    "empty": "uhC0kPfw2RDeyxqxyr-5Gu0oaQCEE-Mb_eWkS7sKJot6TRWcXmRWk",
+    "productionIntegrityWasmSha256": "ba7c29cf65b450b333d93251a8e94c33a031fa052171f675347c0f6116737368",
+    "probePreservesProductionDnaHash": true,
+    "configured": "uhC0kY_3wm0RHeN-UJLfmK4tXEvtganjflv4bhsemcKXfz2h22qoY"
+  },
+  "cases": [
+    {
+      "id": "empty-Alice-no-authority",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Alice-review-denied",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Alice-raw-review-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Bob-no-authority",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Bob-review-denied",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Bob-raw-review-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Charlie-no-authority",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Charlie-review-denied",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "empty-Charlie-raw-review-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "distinct-signed-publisher-identities",
+      "layer": "signing",
+      "status": "PASS"
+    },
+    {
+      "id": "alice-and-bob-create-author-bound-proposals",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "publisher-lists-own-records-only",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "Alice-signed-as-other-agent-denied",
+      "layer": "signing",
+      "status": "PASS"
+    },
+    {
+      "id": "Alice-raw-publisher-forgery-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "Alice-raw-approval-status-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "Alice-raw-approval-rights_verified-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "Alice-raw-approval-publicly_playable-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "Bob-signed-as-other-agent-denied",
+      "layer": "signing",
+      "status": "PASS"
+    },
+    {
+      "id": "Bob-raw-publisher-forgery-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "Bob-raw-approval-status-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "Bob-raw-approval-rights_verified-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "Bob-raw-approval-publicly_playable-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "malformed-proposal-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "raw-valid-control-enters-real-integrity",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "publisher-and-reviewer-grants-explicitly-listed",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "publisher-default-grant-cannot-review",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "charlie-default-grant-cannot-review",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "signing-permission-does-not-create-reviewer-authority",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "charlie-raw-review-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "alice-raw-self-review-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "allowlisted-bob-self-review-coordinator-denied",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "allowlisted-bob-self-review-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "independent-bob-records-conflicting-findings",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "bob-retrieves-own-two-findings",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "independent-conductor-retrieves-attributed-findings",
+      "layer": "peer-read",
+      "status": "PASS"
+    },
+    {
+      "id": "forged-reviewer-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-finding-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-reason-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "playback-grant-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "export-grant-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-reference-integrity-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "mismatched-review-link-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "unlisted-review-link-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "review-update-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "review-delete-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "proposal-delete-denied",
+      "layer": "integrity",
+      "status": "PASS"
+    },
+    {
+      "id": "reviewer-grant-cannot-call-test-coordinator",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "missing-grant-denied",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-grant-denied",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "disposable-grant-revocation-acknowledged",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "replacement-disposable-reviewer-grant-valid",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "rotated-reviewer-scope-still-denies-self-review",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "findings-never-authorise-publication",
+      "layer": "peer-read",
+      "status": "PASS"
+    },
+    {
+      "id": "revoked-disposable-grant-denied",
+      "layer": "capability",
+      "status": "FAIL",
+      "reason": "assertion_or_operation_failed",
+      "diagnostic": "revoked credential must stop working within 15 seconds"
+    }
+  ],
+  "skipped": [],
+  "scope": "Genuine signed App API calls; test-only coordinator bypasses conveniences and invokes unchanged compiled production integrity callbacks. Peer reads use separate conductors after explicit peer-info exchange.",
+  "localRelay": {
+    "endpoint": "http://127.0.0.1:9/",
+    "quic": "127.0.0.1:7842",
+    "ownedProcess": true
+  },
+  "conductors": 3,
+  "consistency": {
+    "stage": "cross-conductor-review-consistency",
+    "attempts": 21,
+    "lastResultCount": 2
+  },
+  "grantScopes": {
+    "publisher": [
+      "video_catalogue::get_rights_reviews",
+      "video_catalogue::get_video_proposal",
+      "video_catalogue::my_agent_key",
+      "video_catalogue::my_reviewer_authority",
+      "video_catalogue::my_video_proposals",
+      "video_catalogue::submit_video_proposal"
+    ],
+    "reviewer": [
+      "video_catalogue::get_rights_reviews",
+      "video_catalogue::get_video_proposal",
+      "video_catalogue::my_agent_key",
+      "video_catalogue::my_reviewer_authority",
+      "video_catalogue::my_video_proposals",
+      "video_catalogue::submit_rights_review",
+      "video_catalogue::submit_video_proposal"
+    ],
+    "testProbeSeparate": true
+  },
+  "dependencyWriteRetries": {
+    "first-finding": 0,
+    "conflicting-finding": 0
+  },
+  "syntheticRecords": {
+    "proposal": "uhCkk-Y9bIxMIqghhV0wdHg0sCQM_BTuetjiSbpRThwyaPQ-gn8nd",
+    "reviews": [
+      "uhCkknxaOGFafVwA9Ok_t5dI2TNm4rajnbgmFHGXGFKhJNFlK5Rje",
+      "uhCkk0uUNsZuU80md3h2biGnAbDRzsPr7espZdWsSZZ9mKK7whQMu"
+    ]
+  },
+  "revocation": {
+    "acceptedBeforeIntegration": 58,
+    "elapsedMs": 15015,
+    "denied": false,
+    "lifecycleCounts": {
+      "validation_limbo": 0,
+      "integration_limbo": 0,
+      "integrated": 77
+    },
+    "sourceDeleteActions": 1,
+    "oldGrantStillListedActive": false
+  },
+  "error": {
+    "stage": "revoked-disposable-grant-denied",
+    "diagnostic": "case_failed:revoked-disposable-grant-denied",
+    "code": "acceptance_failed"
+  },
+  "finishedAt": "2026-11-09T19:42:52.231Z",
+  "cleanup": {
+    "ownedConductorsStopped": true,
+    "temporaryEnvironmentRemovedByParent": true
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "commit": "61f506ec34b47d44773941ade8f2d07644cc7e0c",
+  "dirty": true,
+  "sourceSha256": "4e2989bfa1b3eba1ca54132c5969b2aff80325197bc9ee250a56333233cbbd23",
+  "startedAt": "2026-11-09T19:33:00.091Z",
+  "status": "FAIL",
+  "dna": {
+    "sprint6Revision": "a018f085c3f3db48faf07c3fb53f85a523d27b3f",
+    "sprint6": "uhC0kQFJhv0RThLQvq0uOZNAu8bJcXfHghWRRRdGjP9ONJGrgYq86",
+    "empty": "uhC0kPfw2RDeyxqxyr-5Gu0oaQCEE-Mb_eWkS7sKJot6TRWcXmRWk",
+    "productionIntegrityWasmSha256": "ba7c29cf65b450b333d93251a8e94c33a031fa052171f675347c0f6116737368",
+    "probePreservesProductionDnaHash": true,
+    "configured": "uhC0kcVQixTtHVVcbydRABHflMH5-yoYre2OS_z_Ybc8IlEOfBxue"
+  },
+  "revocation": {
+    "acceptedBeforeIntegration": 58,
+    "elapsedMs": 15017,
+    "denied": false
+  },
+  "error": {
+    "stage": "revoked-disposable-grant-denied",
+    "diagnostic": "case_failed:revoked-disposable-grant-denied",
+    "code": "acceptance_failed"
+  },
+  "caseCounts": {
+    "passed": 50,
+    "failed": 1
+  },
+  "note": "Regression observation before the narrow system-capability deletion fix: admin acknowledged revocation but the old credential remained accepted for 15 seconds. All conductors and grants were disposable."
+}

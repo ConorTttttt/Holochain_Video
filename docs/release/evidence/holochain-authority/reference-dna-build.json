@@ -1,0 +1,30 @@
+{
+  "status": "REFERENCE_BUILD_COMPARISON",
+  "acceptancePassed": false,
+  "commit": "f08712d80969eb9e4e16a604da18a00203529ccf",
+  "sourceSha256": "c720c050b704ee78cf421530152e25dbf45d8c7f1d00107ee4e5257d2abd8a76",
+  "versions": {
+    "node": "v22.23.4",
+    "npm": "10.9.9",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "rustTargets": [
+      "wasm32-unknown-unknown",
+      "x86_64-pc-windows-gnu",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
+    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers",
+    "holochain": "holochain 0.7.0",
+    "bootstrapRelay": "kitsune2_bootstrap_srv 0.5.1"
+  },
+  "dna": {
+    "sprint6Revision": "a018f085c3f3db48faf07c3fb53f85a523d27b3f",
+    "sprint6": "uhC0kEZsIwZ8DWxGFrm78pxWtwEKCPKAxikX_2G73YpNaFt-9Emji",
+    "empty": "uhC0kPfw2RDeyxqxyr-5Gu0oaQCEE-Mb_eWkS7sKJot6TRWcXmRWk",
+    "productionIntegrityWasmSha256": "ba7c29cf65b450b333d93251a8e94c33a031fa052171f675347c0f6116737368",
+    "probePreservesProductionDnaHash": true,
+    "configured": "uhC0kY_3wm0RHeN-UJLfmK4tXEvtganjflv4bhsemcKXfz2h22qoY"
+  },
+  "note": "Historical source rebuilt from the recorded Sprint 6 revision with the current lockfile/toolchain. These are measured test artifact hashes, not hashes read from the untouched deployed user network. The configured hash includes the fresh Bob public key."
+}

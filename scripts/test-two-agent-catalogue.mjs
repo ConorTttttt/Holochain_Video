@@ -6,7 +6,8 @@
 import { AdminWebsocket, AppWebsocket, CellType, encodeHashToBase64 } from '@holochain/client';
 import { promises as fs } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { assertOfflineCatalogueTestNetwork } from './catalogue-test-network.mjs';
+import { syntheticCatalogueProposal } from './catalogue-test-fixtures.mjs';
+import { assertOfflineCatalogueTestNetwork, assertIsolatedCatalogueTestNamespace } from './catalogue-test-network.mjs';
 
 const ORIGIN='http://127.0.0.1:5173';
 const settings={};let acknowledged=false;
@@ -25,6 +26,7 @@ if(!acknowledged||!Number.isInteger(ADMIN)||!Number.isInteger(APP)||
   throw Error('Explicit throwaway mem-network acknowledgement, unique non-project ports, sandbox and hApp required.');
 }
 
+assertIsolatedCatalogueTestNamespace();
 let admin,appA,appB;
 try{
   const roots=(await fs.readFile(join(resolve(settings['--sandbox']),'.hc'),'utf8'))
@@ -76,13 +78,7 @@ try{
     const key=await call(i?appB:appA,users[i],'my_agent_key',null);
     if(!same(key,users[i].agent))throw Error('Signed identity does not match installed agent.');
   }
-  const synthetic=(tag,claims={})=>({
-    title:'Synthetic isolated security test '+tag,creator_display_name:'Synthetic '+tag,
-    description:'Offline two-agent authority test; no actual media.',
-    source_sha256:(tag==='A'?'a':'b').repeat(64),source_bytes:1024,
-    rights_basis:'original',export_permission_claimed:false,offer_intent:'free',
-    ...claims
-  });
+  const synthetic=syntheticCatalogueProposal;
   const aHash=await call(appA,users[0],'submit_video_proposal',synthetic('A'));
   // Attempting to insert someone else's publisher and self-approved flags into
   // agent B's REQUEST must never make the signed action belong to A or publish.

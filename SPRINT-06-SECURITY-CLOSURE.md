@@ -70,83 +70,19 @@ npm run catalogue:uploads-audit -- \\
 
 Replace the placeholders with the actual 32-character hexadecimal IDs, not descriptions. The tool refuses missing, extra, mismatched or altered candidates, and moves files (including optional tus metadata) into a **private recoverable trash directory** under the store. It does not delete files irreversibly. Restart your app after inspecting the move. Do not clear trash until you are certain none of those videos is needed.
 
-## Gate 4: Real two-agent authority test on a **separate disconnected sandbox only**
+## Gate 4: Real authority acceptance on disposable isolated conductors
 
-**IMPORTANT, Holochain 0.7:** `hc sandbox create network mem` is NOT sufficient to prove disconnection. On this version the generated conductor network config may still have *public* default bootstrap and iroh relay URLs. The harness now **refuses** to create test records unless both URLs are pinned to the unreachable loopback endpoint `http://127.0.0.1:9/` and there are no advanced transport overrides. The test makes immutable synthetic records. **Never run it against the real sandbox or port 65000/65001.**
-
-### Terminal A — build the existing catalogue hApp if necessary
+Use the RC acceptance launcher from the implementation checkout:
 
 ```bash
-cd /mnt/holochain/hv-sprint6-authfix-review
-test -s dna/video_catalogue/workdir/video_catalogue.happ || {
-  cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
-  hc dna pack dna/video_catalogue/workdir
-  hc app pack dna/video_catalogue/workdir
-}
+npm run catalogue:acceptance:isolated
 ```
 
-### Terminal A — create a brand-new, dedicated local sandbox
+See [real-agent acceptance and migration proposal](docs/release/rc-sprint1-holochain-acceptance.md) for prerequisites, results and the enforcement matrix. The launcher verifies a distinct loopback-only network namespace before starting conductors and before every signed call, creates fresh isolated filesystems/keystores and cleans up only its owned temporary environment. It exercises Alice/Bob publisher authority and three-agent reviewer governance with actual production integrity WASM.
 
-```bash
-umask 077
-TEST_DIR="$(mktemp -d "$HOME/.local/share/holochain-video/catalogue-security-test-XXXXXXXX")"
-export TEST_DIR
-echo "Throwaway sandbox workdir: $TEST_DIR"
-cd "$TEST_DIR"
-hc sandbox create --root "$TEST_DIR" --directories isolated network mem
-```
+Holochain 0.7 requires an explicit plaintext opt-in for the pinned HTTP relay. The operator approved exactly `advanced: {irohTransport: {relayAllowPlainText: true}}` for disposable tests; null is also accepted and every other advanced setting is rejected. Both URLs remain exactly `http://127.0.0.1:9/`. A bootstrap/relay process owned by the launcher runs on that endpoint inside the isolated namespace. It is not a host service and has no external route.
 
-**Before starting the test conductor**, replace the Holochain defaults with a disconnected localhost-only bootstrap and relay. This does not modify any existing sandbox.
-
-```bash
-node --input-type=module <<'EOF'
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { assertOfflineCatalogueTestNetwork } from '/mnt/holochain/hv-sprint6-authfix-review/scripts/catalogue-test-network.mjs';
-
-const dir=resolve(process.env.TEST_DIR);
-const roots=readFileSync(join(dir,'.hc'),'utf8').trim().split(/\r?\n/).filter(Boolean);
-if (roots.length!==1 || resolve(roots[0])!==join(dir,'isolated')) {
-  throw Error('Refusing ambiguous or unexpected throwaway sandbox');
-}
-const file=join(roots[0],'conductor-config.yaml');
-let yaml=readFileSync(file,'utf8');
-for (const key of ['bootstrap_url','relay_url']) {
-  const re=new RegExp('^(\\s{2,}'+key+':\\s*).*$', 'gm');
-  if ([...yaml.matchAll(re)].length!==1) throw Error('Ambiguous '+key+' in throwaway config');
-  yaml=yaml.replace(re, (_line,prefix)=>prefix+"'http://127.0.0.1:9/'");
-}
-assertOfflineCatalogueTestNetwork(yaml);
-writeFileSync(file,yaml,{mode:0o600});
-console.log('PASS: throwaway sandbox uses unreachable localhost bootstrap and relay.');
-EOF
-```
-
-Confirm no local service is listening on port 9, then start the throwaway conductor:
-
-```bash
-ss -ltnp | grep -E ':9\\b' && { echo 'Unexpected local service on port 9'; exit 1; }
-hc sandbox --force-admin-ports 65200 run
-```
-
-Leave it running. Its generated registry is under the new `TEST_DIR`, not the real catalogue sandbox.
-
-### Terminal B — run the genuine two-agent test
-
-Use the **actual directory printed by Terminal A** in place of `/path/from-terminal-A`:
-
-```bash
-cd /mnt/holochain/hv-sprint6-authfix-review
-npm run catalogue:two-agent -- \
-  --admin 65200 --app 65201 \
-  --sandbox "/path/from-terminal-A" \
-  --happ "$PWD/dna/video_catalogue/workdir/video_catalogue.happ" \
-  --ack-throwaway-mem-network
-```
-
-The harness requires an **empty** throwaway conductor with no existing App interfaces and only the explicitly disconnected network endpoints. It then installs two synthetic agents under separate app IDs using the same DNA. It checks signed identities, creates two synthetic unreviewed proposals, attempts publisher/rights/status spoofing, and verifies that each agent's own-proposal list contains only their own actions. A proposal is **public metadata**: this test verifies app-level identities and unreviewed/proposal flags, **not** encrypted metadata, playback rights enforcement, external network partitioning or general production security.
-
-After the test, stop only the throwaway conductor with Ctrl+C. Do not delete or recreate the real catalogue sandbox.
+The older two-terminal procedure is superseded: `network mem` and loopback URL settings alone do not establish isolation or provide the relay needed by Holochain 0.7. The legacy `catalogue:two-agent` script now also requires verified namespace isolation. Never point either harness at the existing sandbox or run these steps to modify it. Synthetic proposals/findings are immutable public test metadata, not media or playback grants.
 
 ## CI and acceptance
 

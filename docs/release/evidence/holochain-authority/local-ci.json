@@ -1,0 +1,336 @@
+{
+  "schema": "holochain-video.local-ci.v1",
+  "runId": "2026-11-09T19-39-29-170Z-2005319",
+  "mode": "full",
+  "startedAt": "2026-11-09T19:39:29.170Z",
+  "status": "PASS",
+  "complete": true,
+  "os": {
+    "platform": "linux",
+    "release": "7.0.0-38-generic",
+    "arch": "x64"
+  },
+  "versions": {
+    "node": "v22.23.4",
+    "npm": "10.9.9",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "rustTargets": [
+      "wasm32-unknown-unknown",
+      "x86_64-pc-windows-gnu",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
+    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers"
+  },
+  "steps": [
+    {
+      "id": "dependencies",
+      "command": "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:30.000Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:33.413Z",
+      "log": "logs/dependencies.log",
+      "counts": null
+    },
+    {
+      "id": "demo-vod",
+      "command": "npm run demo:vod",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:33.414Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:35.054Z",
+      "log": "logs/demo-vod.log",
+      "counts": null
+    },
+    {
+      "id": "test-fixtures",
+      "command": "npm run test:fixtures",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:35.054Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:35.275Z",
+      "log": "logs/test-fixtures.log",
+      "counts": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-vod",
+      "command": "npm run test:vod",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:35.276Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:35.432Z",
+      "log": "logs/test-vod.log",
+      "counts": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-creator",
+      "command": "npm run test:creator",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:35.918Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:36.999Z",
+      "log": "logs/test-creator.log",
+      "counts": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-ingest",
+      "command": "npm run test:ingest",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:37.000Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:41.134Z",
+      "log": "logs/test-ingest.log",
+      "counts": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-local-ci",
+      "command": "npm run test:local-ci",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:41.134Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:41.301Z",
+      "log": "logs/test-local-ci.log",
+      "counts": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test",
+      "command": "npm run test",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:41.301Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:42.181Z",
+      "log": "logs/test.log",
+      "counts": {
+        "total": 95,
+        "passed": 95,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-catalogue",
+      "command": "npm run test:catalogue",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:42.182Z",
+      "expectedSkips": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:43.063Z",
+      "log": "logs/test-catalogue.log",
+      "counts": {
+        "total": 27,
+        "passed": 26,
+        "failed": 0,
+        "skipped": 1,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-review",
+      "command": "npm run test:review",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:43.064Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:43.866Z",
+      "log": "logs/test-review.log",
+      "counts": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-viewer",
+      "command": "npm run test:viewer",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:43.866Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:44.605Z",
+      "log": "logs/test-viewer.log",
+      "counts": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "build",
+      "command": "npm run build",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:44.605Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:39:51.151Z",
+      "log": "logs/build.log",
+      "counts": null
+    },
+    {
+      "id": "test-browser",
+      "command": "npm run test:browser -- --reporter=list",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:39:51.151Z",
+      "expectedSkips": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:40:13.290Z",
+      "log": "logs/test-browser.log",
+      "counts": {
+        "passed": 31,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "test-live-ui",
+      "command": "npm run test:live-ui -- --reporter=list",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:40:13.291Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:40:23.024Z",
+      "log": "logs/test-live-ui.log",
+      "counts": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "test-upload-ui",
+      "command": "npm run test:upload-ui -- --reporter=list",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:40:23.024Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:40:26.596Z",
+      "log": "logs/test-upload-ui.log",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "rust-test",
+      "command": "cargo test --locked --offline --manifest-path dna/video_catalogue/Cargo.toml",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:40:26.596Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:40:48.498Z",
+      "log": "logs/rust-test.log",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "wasm-build",
+      "command": "cargo build --locked --offline --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown",
+      "status": "PASS",
+      "startedAt": "2026-11-09T19:40:48.498Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T19:41:20.684Z",
+      "log": "logs/wasm-build.log",
+      "counts": null
+    }
+  ],
+  "manualExclusions": [
+    "Real-conductor catalogue authentication test (tests/catalogue-live.test.mjs)",
+    "Real-conductor browser test (tests/e2e/catalogue-live.spec.mjs)",
+    "Two-agent DHT, host security mutation and platform acceptance require separate authorization."
+  ],
+  "commit": "f08712d80969eb9e4e16a604da18a00203529ccf",
+  "branch": "test/rc1-holochain-authority-acceptance",
+  "dirty": false,
+  "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "lockfiles": {
+    "package-lock.json": "36ddd33bbc48b8e65de648d33ab05c2dfe19f26bf0930ddff938bf40d192ebe3",
+    "dna/video_catalogue/Cargo.lock": "919ef67613957b01ecf3e9201b4071f7efc9706d529ab912e7982a04c4aeec8e"
+  },
+  "sourceSha256": "c720c050b704ee78cf421530152e25dbf45d8c7f1d00107ee4e5257d2abd8a76",
+  "isolation": {
+    "filesystem": "trusted-source-temporary-home",
+    "hostServicePortsAvailable": [
+      5173,
+      4785,
+      4480,
+      65000,
+      65001
+    ],
+    "type": "unprivileged-user-network-pid-namespace",
+    "network": "net:[4026533749]",
+    "interfaces": [
+      "lo"
+    ],
+    "externalRoutes": 0,
+    "temporaryHome": true,
+    "trackedSourceSnapshot": true
+  },
+  "expectedSteps": 17,
+  "finishedAt": "2026-11-09T19:41:20.684Z"
+}

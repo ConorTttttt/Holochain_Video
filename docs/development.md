@@ -30,3 +30,5 @@ Use SPRINT-06.md for app setup and token renewal, SPRINT-07.md for reviewer publ
 Auth JSON contains private signing keys, tokens and capability secrets: keep outside served assets, mode 0600, never upload or commit it. Imported tokens are not mirrored into DOM attributes. New `.local-catalogue-*.json` ignore coverage includes reviewer files. No credential files were read for consolidation.
 
 Host mutation is deliberately manual. Follow SPRINT-06-SECURITY-CLOSURE.md exactly for audits, offline config backup/hardening, same-agent exact-grant rotation and hash-verified recoverable synthetic-upload cleanup. Run read-only audits first; apply only after explicit host authorization. Do not substitute user media IDs or reuse the production sandbox. Review #21 before executing any --apply command.
+
+Real-agent security acceptance is explicitly opt-in: `npm run catalogue:acceptance:isolated`. See [acceptance and migration proposal](release/rc-sprint1-holochain-acceptance.md) for isolation, tool requirements and actual acceptance results. It never uses the existing Sprint 6 sandbox.

@@ -18,3 +18,5 @@ dna/video_catalogue/workdir/*.happ
 .local-catalogue-*.json
 test-results/
 playwright-report/
+
+tests/authority-probe/target/
