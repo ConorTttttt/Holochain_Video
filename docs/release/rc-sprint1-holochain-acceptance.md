@@ -1,76 +1,75 @@
 # RC Sprint 1 — real Holochain authority acceptance
 
-Status: **PARTIAL — real-agent execution blocked by the requested relay configuration.** No unexecuted security case is marked passing.
+Status: **PARTIAL**. Ordinary local CI: **17/17 PASS**. Genuine real-agent matrix: **53 PASS, 1 FAIL, 0 skipped** on three disposable Holochain 0.7.0 conductors. The case-by-case [acceptance summary](evidence/holochain-authority/acceptance-summary.md) and [JSON](evidence/holochain-authority/acceptance.json) are authoritative.
 
-The implementation branch is stacked on `chore/rc1-local-ci` because PR #32 remains open. It does not merge #30/#32 or perform issue #21 host operations.
+Tested clean implementation commit: `f08712d80969eb9e4e16a604da18a00203529ccf`. Branch: `test/rc1-holochain-authority-acceptance`, stacked on `chore/rc1-local-ci` because PR #32 remains open. PR #33 remains a draft while acceptance fails. PRs #30/#32 are not merged. Evidence/documentation commits follow this tested code commit.
 
-## Repeatable command and isolation
+## Reproduction and isolation
 
 ```bash
+npm run ci:local
 npm run catalogue:acceptance:isolated
 ```
 
-Prepare the locked tool/browser/npm/Cargo caches as described in local-ci.md. This opt-in command additionally requires Holochain/HC 0.7.0 and Bubblewrap. It reuses local CI's clean environment, tracked source snapshot, reports and process lifecycle, and adds a minimal read-only-tools filesystem sandbox. Existing user homes, credentials, conductors, upload stores and other project worktrees are not mounted. Only a new temporary root and installed tools/registry caches are exposed. Network and PID namespaces are new, only loopback is up, external routes are absent, and no host service is stopped.
+Prepare the locked npm/Cargo/browser caches and Rust WASM target as described in [local CI](local-ci.md). The opt-in acceptance command additionally requires `holochain`/`hc` 0.7.0, `kitsune2-bootstrap-srv` 0.5.1 and Linux util-linux tools (`unshare`, `mount`, `chroot`, `setpriv`, `ip`). Tested Node v22.23.4, rustc 1.99.0 (b940084d7 2026-09-28); exact OS/tool versions and source/lock hashes are in [orchestration](evidence/holochain-authority/orchestration.json).
 
-The new command builds the real catalogue WASM, a separate test-only coordinator and the historical Sprint 6 catalogue from revision a018f085c3f3db48faf07c3fb53f85a523d27b3f. It creates three distinct disposable conductor roots with fresh in-process Lair stores, dedicated ports 65200/65201, 65210/65211 and 65220/65221, validates empty app/interface lists and verifies ownership before records. Generated bootstrap and relay URLs must both be http://127.0.0.1:9/; the existing guard rejects advanced transport settings. App interfaces allow only the fixed test origin.
+The launcher creates unprivileged user/mount/network/PID namespaces, a minimal filesystem root with read-only installed tools/cache directories, a tracked source snapshot and a fresh HOME/Lair/conductor/build root. Existing credential, upload, conductor and other project roots are not mounted. It drops all capabilities except NET_BIND_SERVICE in the private namespace, verified before acceptance starts. Only the owned temporary tree is writable; private proc/device/tmp mounts are created for this run.
 
-The test-only coordinator bypasses convenience checks using actual HDK create/update/delete/link operations against the unchanged production integrity WASM. It is not included in the shipped hApp or production Cargo workspace. Packing the production bundle with and without this coordinator verifies equal integrity DNA hashes. Its signing grant is separate from publisher/reviewer grants. No media URL, serving, publication, payment or entitlement operation exists in it.
+Before starting the relay or any conductor, before provisioning and before every signed zome call, it verifies a distinct namespace, only an UP loopback interface, no IPv4 routes and no default IPv6 route. Dedicated admin/app ports are 65200/65201, 65210/65211 and 65220/65221. Empty apps/interfaces and process ownership are checked before synthetic records. Failure to isolate stops execution.
 
-Each successful peer read retries with explicitly exchanged signed agent info until data is visible from another conductor. A failure cannot count as an expected security denial unless its error matches the relevant capability/coordinator/integrity rejection; connection failures and timeouts cannot pass a negative case. Raw conductor diagnostics and signing material are not published. Reports include only public test agent keys, synthetic record hashes, build hashes, stage results and redacted startup diagnostics.
+The operator explicitly approved null advanced settings or exactly `advanced: {irohTransport: {relayAllowPlainText: true}}`. Every other advanced setting is rejected; both endpoint literals must remain exactly `http://127.0.0.1:9/`. Positive and negative regression tests cover approved forms, extra/duplicate/aliased settings, changed URLs and invalid namespace evidence. Holochain 0.7 otherwise refuses this HTTP relay. The launcher owns a bootstrap/relay on port 9 inside the namespace so the three conductors can communicate. It cannot contact a host service or public network through the namespace.
 
-## Current executable blocker
+The real test-only coordinator invokes HDK create/update/delete/link operations against the actual compiled production integrity WASM, bypassing coordinator conveniences. It is excluded from the shipped hApp and production Cargo workspace, and its separate capability grant does not enlarge publisher/reviewer scope. Packing with/without it must preserve the production DNA hash. These are real local integrity callback tests, not a claim of malicious raw gossip or exhaustive Byzantine DHT/warrant testing. Independent reads occur on separate conductors after signed peer-info exchange and bounded consistency waits.
 
-A real, fresh Holochain 0.7.0 conductor rejected the exact required settings before app installation with:
+Only positive review writes may retry Holochain's explicit `commit could not be completed but may be retried: DepMissingFromDht` error, bounded to 30 seconds and counted in JSON. Other write failures propagate. Negative cases require their intended capability/coordinator/integrity reason; timeouts and transport failures cannot count as denials.
 
-> Disallowed plaintext relay URL
+## Executed authority and governance matrix
 
-The installed kitsune2_transport_iroh 0.5.0 validator rejects an HTTP relay unless its `relayAllowPlainText` setting is true. Holochain 0.7.0 exposes that setting through `network.advanced.irohTransport`; it has no corresponding top-level network option. The requested combination of an HTTP relay and forbidding every advanced setting therefore cannot launch stock Holochain 0.7.0.
+| Scenario | Enforcement tested | Result |
+| --- | --- | --- |
+| Distinct Alice/Bob/Charlie keys; Alice/Bob proposal authors and own lists; malicious request author/approval fields cannot override authority | Signed App API plus actual action headers/signatures | PASS |
+| Alice/Bob impersonation, raw publisher forgery and raw approval/playback fields | Conductor signing/capability checks and production integrity | PASS |
+| Malformed proposal rejection plus valid raw control | Production integrity | PASS |
+| Empty reviewer allowlist denies all three agents, including injected client roster | Coordinator and production integrity | PASS |
+| Explicit Bob reviewer succeeds; Charlie denied even with review signing permission | Coordinator and production integrity | PASS |
+| Allowlisted Bob self-review denied; Alice cannot confer reviewer authority | Coordinator and production integrity | PASS |
+| Forged reviewer, invalid finding/reason/reference, playback/export grant attempts | Production integrity | PASS |
+| Mismatched/unlisted review links, review updates and review/proposal deletion | Production integrity | PASS |
+| Contradictory findings, correct signed Bob author and proposal reference, retrieval by Alice's independent conductor | Cross-conductor DHT reads and signed action headers | PASS |
+| Exact publisher six-function/reviewer seven-function scopes; separate test grant; missing/invalid credentials denied | Conductor capability checks | PASS |
+| Replacement reviewer credential has a new signer, exact scope and still denies self-review; findings never publish | Conductor/coordinator plus independent read | PASS |
+| Revoked old disposable credential rejected | Conductor runtime capability enforcement | **FAIL** |
 
-A narrowly scoped exception has been requested: allow only `{irohTransport: {relayAllowPlainText: true}}`, keep both URLs exactly pinned to the unreachable loopback endpoint, reject every other advanced key, and retain the filesystem and OS network isolation. That exception is not silently assumed. Until approved, the guard remains strict and the acceptance run reports FAIL before any app or record is created. Existing host services/data remain untouched.
+## Revocation security blocker
 
-## Planned enforcement matrix implemented by the harness
+The admin API acknowledged the disposable grant's revocation, but the old credential remained usable for `my_agent_key` during the bounded 15-second probe. Actual observation: `{"acceptedBeforeIntegration": 58, "denied": false, "elapsedMs": 15015, "lifecycleCounts": {"integrated": 77, "integration_limbo": 0, "validation_limbo": 0}, "oldGrantStillListedActive": false, "sourceDeleteActions": 1}`. The final dump has zero validation/integration limbo, one authored delete, and the old grant absent from the active grant list. `acceptedBeforeIntegration` is the report counter's name, not proof that integration was pending during those calls. The test returns nonzero; it does not accept administrative metadata as proof of runtime rejection. Replacement credentials were separately checked for a new signing key and exact restricted reviewer scope. No existing credential was rotated.
 
-| Cases | Layer exercised on execution |
-| --- | --- |
-| Three distinct signed identities; Alice/Bob proposals/list ownership; spoofed request fields cannot approve or change author | Genuine signed coordinator calls |
-| Signing with another agent's credentials; missing/invalid/revoked disposable grants; publisher scope; explicit reviewer scope | Conductor capability checks |
-| Empty allowlist denies all three reviewers, even with signing permission | Coordinator plus direct integrity writes |
-| Independent Bob review; Charlie denial; allowlisted Bob reviewing his own proposal | Coordinator plus direct integrity writes |
-| Forged publisher/reviewer, invalid checksum/findings/reasons/reference, playback/export grants | Actual production integrity callbacks through test coordinator |
-| Mismatched/unauthorised review links, entry updates and deletions | Actual production integrity callbacks |
-| Multiple contradictory signed findings; correct author/reference; immutable unreviewed proposal flags | Cross-conductor DHT retrieval after peer exchange |
+A diagnostic trial allowing only an author's own CapGrant/CapClaim deletion in integrity validation did not resolve the observed failure. That speculative production change was removed. This PR changes no production integrity schema or validation logic. The failure's root cause remains unresolved; it must not be described as a proven upstream or application defect without further evidence. The preserved [earlier regression observation](evidence/holochain-authority/revocation-regression-observation.json) and final report provide reproducible evidence.
 
-These are implemented scenarios, not reported successes. The JSON's executed case list and overall result are authoritative. Successful local callbacks are labelled integrity validation rather than malicious raw gossip injection; cross-conductor reads are labelled separately. The suite does not claim exhaustive Byzantine DHT transport or warrant testing.
+Next security work: reproduce acknowledged-versus-runtime revocation with a minimal disposable capability-only DNA, inspect the authored delete and conductor grant lookup/index lifecycle, implement a demonstrated fix in the appropriate layer, then rerun both commands. Do not use a changed endpoint, broader transport override, existing user grant, or disabled assertion to obtain a passing result.
 
-## Migration decision proposal — requires review
-
-The historical Sprint 6 entry schema is VideoProposal and link type PublisherToProposal. Consolidation adds RightsReview, ProposalToReview and immutable reviewer_agents DNA properties, defaulting to an empty list. Existing VideoProposal field structure is retained. Integrity code and properties participate in the DNA identity: old/new networks are distinct, and changing Bob's allowlisted public key creates another DNA hash.
-
-The builds performed during startup debugging measured distinct historical and consolidated-empty hashes and verified the probe does not alter the consolidated hash. Final acceptance evidence must record the exact hashes for its tested build, governance roster and compiler flags. Rebuilt historical hashes are reference artifacts, not a claim about the hash installed in the user's untouched existing conductor. Build-path remapping is used for stable temporary-path-independent comparison; compiler/dependency changes may still change WASM/DNA hashes.
-
-**Proposed RC development choice: provision a new isolated catalogue network after operator review, preserving the existing Sprint 6 network unchanged.** Never automatically migrate, reinstall or replace it. Do not copy source-chain databases or reinterpret old signatures as new-network findings. Old proposals do not appear automatically in the new DNA. Any future import/export must specify consent, provenance, re-signing/author continuity, hash mappings, reconciliation and rollback before operator approval. Reviewer public identities must be generated in their intended keystores before packing; private signing material stays local, and review-capable signing scope does not confer DNA authority.
-
-Rollback means returning the application to its previous, intact cell/bundle and retaining both networks' histories. Do not delete new immutable records, overwrite the old cell or pretend roster changes are runtime revocations. No automatic rollback/migration is implemented by this harness.
-
-## Remaining gates
-
-Real-agent publisher/reviewer/integrity/grant cases remain unexecuted until the relay configuration conflict is resolved. #20 and #22 must remain open until actual passing evidence covers all their conditions. The full 17-stage ordinary local CI remains mandatory and is run separately; it is not weakened or replaced by the new opt-in command. Issue #21 host hardening/rotation/cleanup remains separate and no --apply operation is invoked.
-
-## Recorded results
-
-- Clean implementation commit for final startup attempt: `17a30ea94e61` (full SHA in [acceptance JSON](evidence/holochain-authority/acceptance.json)).
-- Real-agent command: **FAIL**, blocked at start-conductors by Disallowed plaintext relay URL. Agent count **0**, security cases executed **0**, no app installation or DHT writes. Implemented publisher/reviewer/grant/mutation scenarios are **NOT RUN**, not passing/skipped successes.
-- Ordinary local CI at `0c3ec63ee153`: **PASS 17/17 stages**; 95 units, 24 catalogue, 8 reviewer, 4 viewer, 31 browser, 11 MoQ, 2 upload UI, fixture/VOD 1 each, creator/ingest 5 each, runner 3, Rust 4 and both release WASM zomes. Two pre-existing live-conductor opt-ins remain manual. [Machine report](evidence/holochain-authority/local-ci.json).
-- [Orchestration result](evidence/holochain-authority/orchestration.json), [acceptance summary](evidence/holochain-authority/acceptance-summary.md), and [host safety](evidence/holochain-authority/host-safety.json).
-- Tool versions: Holochain 0.7.0, Rust 1.99.0, Node 22.23.4; exact versions and OS are in the JSON.
-- Safety verification: 61 existing upload/auth file/directory metadata entries unchanged, seven checked host listener processes unchanged, no private file contents read for verification. All owned temporary conductor roots were cleaned up by the parent namespace lifecycle.
-
-Reference build comparison from a recorded debugging attempt (not final acceptance and not deployed-user hashes):
+## DNA compatibility and migration decision proposal
 
 | Artifact | Measured DNA hash |
 | --- | --- |
-| Original Sprint 6 reference | `uhC0k3ezthDUCxddclzT4kX_AzSq0T6QnFGBkTaPHLc97n1MId6mJ` |
-| Consolidated empty-governance reference | `uhC0kI_CLf9FK07L4p775WI6wv6rfWMYsQ3GMetnE9d89b5gAwSZ1` |
-| Configured reviewer network | NOT BUILT — no reviewer identity installed |
+| Historical Sprint 6 reference at `a018f085c3f3db48faf07c3fb53f85a523d27b3f` | `uhC0kEZsIwZ8DWxGFrm78pxWtwEKCPKAxikX_2G73YpNaFt-9Emji` |
+| Consolidated default empty reviewer governance | `uhC0kPfw2RDeyxqxyr-5Gu0oaQCEE-Mb_eWkS7sKJot6TRWcXmRWk` |
+| Consolidated governance with this run's fresh Bob public key | `uhC0kY_3wm0RHeN-UJLfmK4tXEvtganjflv4bhsemcKXfz2h22qoY` |
 
-[Reference build provenance](evidence/holochain-authority/reference-dna-build.json) records the actual integrity WASM checksum, tool versions and source hash. Production/probe bundles had identical DNA hashes within that build. Temporary source paths affected those debugging-build hashes; the final harness remaps its temporary build prefix to `/build` for future comparisons. These numbers must not be substituted for an audit of an existing deployed bundle.
+Production integrity WASM SHA-256: `ba7c29cf65b450b333d93251a8e94c33a031fa052171f675347c0f6116737368`. Production and probe-packed bundles have the same integrity DNA hash. [Build provenance](evidence/holochain-authority/reference-dna-build.json) records the exact tools/source/artifacts. Historical source is rebuilt with the current locked dependencies/toolchain and build-path remapping; these reference hashes are **not** a claim about the hash deployed in the user's untouched conductor. Rebuilds with changed compiler/dependency inputs may differ. The configured hash necessarily changes with the fresh reviewer key.
+
+Sprint 6 has VideoProposal and PublisherToProposal. Consolidation retains the VideoProposal field structure and adds RightsReview, ProposalToReview and immutable reviewer_agents DNA properties, defaulting to an empty list. Integrity WASM and properties participate in DNA identity, so historical, consolidated-empty and Bob-configured DNAs are distinct networks. Existing proposals do not appear automatically in the new DNA. A signing grant does not add a public key to reviewer governance; an allowlist change requires a new DNA/network decision.
+
+**Proposed RC development decision, for operator review: provision a new isolated catalogue network and preserve the existing Sprint 6 network unchanged.** Do not reinstall, replace, migrate, copy source-chain databases or reinterpret old signatures. Generate reviewer identities in their intended keystores before packing, provision only their explicit reviewer scopes, and keep private keys local. Actual operator network provisioning remains unexecuted.
+
+Any future record import/export requires explicit approval of consent, provenance, author continuity/re-signing, old/new hash mappings, deduplication/reconciliation and rollback. Rollback means returning the application to its intact prior cell/bundle while retaining both histories. It does not mean deleting immutable records or changing properties in place. No automatic migration or rollback is implemented.
+
+## Verification, exclusions and release gates
+
+[Full CI JSON](evidence/holochain-authority/local-ci.json): 17/17 PASS — 95 units, 26 catalogue, 8 reviewer, 4 viewer, 31 browser, 11 MoQ, 2 upload UI, fixture/VOD 1 each, creator/ingest 5 each, runner 3, Rust 4, TypeScript/Vite and both release WASM zomes. The two pre-existing live-conductor opt-ins remain excluded only from ordinary CI. The new acceptance suite is separate, opt-in and executed against genuine conductors. Acceptance has 0 skipped scenarios; each of its 54 executed cases is in the summary.
+
+[Host safety](evidence/holochain-authority/host-safety.json): all 61 existing upload/auth metadata entries unchanged, zero added/removed upload entries and seven checked host listener processes unchanged. Verification reads metadata only. All owned conductor processes and temporary roots are cleaned up after success/failure; namespace teardown kills any remaining owned descendants. No real media, existing conductor/configuration/credential, public network or host service was modified.
+
+No private keys, capability secrets, authentication tokens, real user records or private media paths are published in these reports. Public test keys and synthetic record references are intentional. Raw conductor logs are not published.
+
+The release remains **PARTIAL** until revoked credentials demonstrably fail closed. Issues #20/#22 remain open with this evidence; publisher authority can be reviewed independently, while #22 also needs the operator's migration decision. Issue #21 host-specific --apply operations, Windows/platform/endurance checks, maintainer approval of local CI as hosted-check alternative, and PR review/merges remain separate. No production publishing, serving, commerce, licensing or migration has been started.

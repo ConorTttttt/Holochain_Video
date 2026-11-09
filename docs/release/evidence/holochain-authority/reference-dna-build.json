@@ -1,7 +1,8 @@
 {
-  "status": "REFERENCE_BUILD_ONLY",
+  "status": "REFERENCE_BUILD_COMPARISON",
   "acceptancePassed": false,
-  "sourceSha256": "477a2d3d7690bd622a129cb7b380d33af410d2fdf3aae7af187d0ea9d7e77094",
+  "commit": "f08712d80969eb9e4e16a604da18a00203529ccf",
+  "sourceSha256": "c720c050b704ee78cf421530152e25dbf45d8c7f1d00107ee4e5257d2abd8a76",
   "versions": {
     "node": "v22.23.4",
     "npm": "10.9.9",
@@ -14,14 +15,16 @@
     ],
     "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
     "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers",
-    "holochain": "holochain 0.7.0"
+    "holochain": "holochain 0.7.0",
+    "bootstrapRelay": "kitsune2_bootstrap_srv 0.5.1"
   },
   "dna": {
     "sprint6Revision": "a018f085c3f3db48faf07c3fb53f85a523d27b3f",
-    "sprint6": "uhC0k3ezthDUCxddclzT4kX_AzSq0T6QnFGBkTaPHLc97n1MId6mJ",
-    "empty": "uhC0kI_CLf9FK07L4p775WI6wv6rfWMYsQ3GMetnE9d89b5gAwSZ1",
-    "productionIntegrityWasmSha256": "7a2c3f33a9116023d82d2a02a9048c2a80075b40a825c0a431a593f3d6a42d83",
-    "probePreservesProductionDnaHash": true
+    "sprint6": "uhC0kEZsIwZ8DWxGFrm78pxWtwEKCPKAxikX_2G73YpNaFt-9Emji",
+    "empty": "uhC0kPfw2RDeyxqxyr-5Gu0oaQCEE-Mb_eWkS7sKJot6TRWcXmRWk",
+    "productionIntegrityWasmSha256": "ba7c29cf65b450b333d93251a8e94c33a031fa052171f675347c0f6116737368",
+    "probePreservesProductionDnaHash": true,
+    "configured": "uhC0kY_3wm0RHeN-UJLfmK4tXEvtganjflv4bhsemcKXfz2h22qoY"
   },
-  "note": "Measured during a startup-debugging run before build-path remapping was introduced. Not the user deployed DNA hash; final configured reviewer hash unavailable because no agent was installed."
+  "note": "Historical source rebuilt from the recorded Sprint 6 revision with the current lockfile/toolchain. These are measured test artifact hashes, not hashes read from the untouched deployed user network. The configured hash includes the fresh Bob public key."
 }

@@ -1,8 +1,8 @@
 {
   "schema": "holochain-video.local-ci.v1",
-  "runId": "2026-11-09T18-25-15-055Z-1394444",
+  "runId": "2026-11-09T19-41-21-096Z-2030232",
   "mode": "holochain-acceptance",
-  "startedAt": "2026-11-09T18:25:15.055Z",
+  "startedAt": "2026-11-09T19:41:21.096Z",
   "status": "FAIL",
   "complete": true,
   "os": {
@@ -28,11 +28,11 @@
       "id": "dependencies",
       "command": "npm ci --offline --ignore-scripts --no-audit --no-fund",
       "status": "PASS",
-      "startedAt": "2026-11-09T18:25:15.401Z",
+      "startedAt": "2026-11-09T19:41:21.502Z",
       "expectedSkips": 0,
       "exitCode": 0,
       "timedOut": false,
-      "finishedAt": "2026-11-09T18:25:17.216Z",
+      "finishedAt": "2026-11-09T19:41:23.256Z",
       "log": "logs/dependencies.log",
       "counts": null
     },
@@ -40,23 +40,23 @@
       "id": "real-holochain-authority",
       "command": "/home/sf/.nvm/versions/node/v22.23.4/bin/node scripts/catalogue-acceptance/run.mjs",
       "status": "FAIL",
-      "startedAt": "2026-11-09T18:25:17.217Z",
+      "startedAt": "2026-11-09T19:41:23.257Z",
       "expectedSkips": 0,
       "exitCode": 1,
       "timedOut": false,
-      "finishedAt": "2026-11-09T18:25:19.619Z",
+      "finishedAt": "2026-11-09T19:42:55.202Z",
       "log": "logs/real-holochain-authority.log",
       "counts": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
+        "total": 54,
+        "passed": 53,
+        "failed": 1,
         "skipped": 0,
         "cancelled": 0
       }
     }
   ],
   "manualExclusions": [],
-  "commit": "17a30ea94e611c95a2c2917315ca516b675fbe55",
+  "commit": "f08712d80969eb9e4e16a604da18a00203529ccf",
   "branch": "test/rc1-holochain-authority-acceptance",
   "dirty": false,
   "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -64,9 +64,12 @@
     "package-lock.json": "36ddd33bbc48b8e65de648d33ab05c2dfe19f26bf0930ddff938bf40d192ebe3",
     "dna/video_catalogue/Cargo.lock": "919ef67613957b01ecf3e9201b4071f7efc9706d529ab912e7982a04c4aeec8e"
   },
-  "sourceSha256": "033674bd420d197dc952f95b4eeb8ac6a0631ebd7ef5126ec3e4018129a65075",
+  "sourceSha256": "c720c050b704ee78cf421530152e25dbf45d8c7f1d00107ee4e5257d2abd8a76",
   "isolation": {
-    "filesystem": "minimal-bubblewrap-root-tools-and-temp-only",
+    "namespaceCapabilities": [
+      "NET_BIND_SERVICE"
+    ],
+    "filesystem": "minimal-mount-namespace-root-tools-and-temp-only",
     "hostServicePortsAvailable": [
       5173,
       4785,
@@ -75,7 +78,7 @@
       65001
     ],
     "type": "unprivileged-user-network-pid-namespace",
-    "network": "net:[4026533692]",
+    "network": "net:[4026533693]",
     "interfaces": [
       "lo"
     ],
@@ -84,6 +87,6 @@
     "trackedSourceSnapshot": true
   },
   "expectedSteps": 2,
-  "finishedAt": "2026-11-09T18:25:19.619Z",
+  "finishedAt": "2026-11-09T19:42:55.202Z",
   "error": "Required checks failed: real-holochain-authority"
 }
