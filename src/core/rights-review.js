@@ -11,7 +11,8 @@ export function makeRightsReviewInput(proposalHash, finding, reasonCode) {
   return { proposal_hash:proposalHash, finding, reason_code:reasonCode };
 }
 export function canReviewProposal(authorKey, proposal, authorised) {
-  return authorised===true && typeof authorKey==='string' &&
+  return authorised===true && typeof authorKey==='string' && authorKey.length>0 &&
+    typeof proposal?.publisher==='string' && proposal.publisher.length>0 &&
     proposal && proposal.publisher!==authorKey &&
     proposal.status==='awaiting_review' &&
     proposal.rights_verified===false &&

@@ -4,6 +4,7 @@ import { parseDevPort, devOrigin } from './scripts/moq-dev-config.mjs';
 const origin = devOrigin(parseDevPort(process.env.HOLO_MOQ_DEV_PORT));
 
 export default defineConfig({
+  outputDir: 'test-results/browser',
   testDir: './tests/e2e',
   timeout: 45000,
   expect: { timeout: 20000 },
@@ -16,7 +17,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: origin,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60000
   }
 });

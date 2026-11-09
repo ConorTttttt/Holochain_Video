@@ -17,3 +17,9 @@ test('untrusted client UI never allows self-review, missing reviewer permission 
   assert.equal(canReviewProposal('Bob',p,false),false);
   assert.equal(canReviewProposal('Bob',{...p,publicly_playable:true},true),false);
 });
+
+test('missing identities never enable review controls',()=>{
+  const p={publisher:'Alice',status:'awaiting_review',rights_verified:false,publicly_playable:false};
+  assert.equal(canReviewProposal('',p,true),false);
+  assert.equal(canReviewProposal('Bob',{...p,publisher:undefined},true),false);
+});

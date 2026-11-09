@@ -7,9 +7,12 @@ import { AdminWebsocket, CellType, encodeHashToBase64, decodeHashFromBase64,
   getSigningCredentials } from '@holochain/client';
 import { promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
+import { catalogueGrantScope } from './catalogue-grant-scope.mjs';
 
 function args(argv) {
   const found = {};
+  const reviewer = argv.includes('--reviewer');
+  argv = argv.filter(arg => arg !== '--reviewer');
   for (let i=0;i<argv.length;i+=2) {
     const key=argv[i];
     if (!['--admin','--app','--happ','--output','--agent-key'].includes(key) ||
@@ -26,7 +29,7 @@ function args(argv) {
     found[k]=n;
   }
   return {admin:found['--admin'],app:found['--app'],happ:resolve(found['--happ']),
-    output:resolve(found['--output']),agentKey:found['--agent-key'] || null};
+    output:resolve(found['--output']),reviewer,agentKey:found['--agent-key'] || null};
 }
 const encode = bytes => Buffer.from(bytes).toString('base64');
 
@@ -57,7 +60,7 @@ async function main() {
     if(!cell || cell.length!==2) throw Error('Installed hApp did not create a video_catalogue cell');
     // This is a cell-scoped developer grant. Do not copy its secret key to
     // production browsers; production should use a trusted runtime/keystore.
-    await admin.authorizeSigningCredentials(cell);
+    await admin.authorizeSigningCredentials(cell, catalogueGrantScope(settings.reviewer));
     const credentials=await getSigningCredentials(cell);
     if(!credentials) throw Error('Admin signing grant was not available in the local client');
     await admin.attachAppInterface({
@@ -91,6 +94,6 @@ async function main() {
   }
 }
 main().catch(e=>{
-  console.error('Local Holochain setup failed: '+String(e?.message||e));
+  console.error('Local Holochain setup failed. Check arguments, local conductor and private output file; no conductor error details displayed.');
   process.exitCode=1;
 });

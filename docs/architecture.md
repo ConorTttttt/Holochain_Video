@@ -1,0 +1,15 @@
+# Architecture
+
+`src/App.tsx` selects Discover and the existing laboratories. `ViewerExperience.tsx` uses strict hash navigation and the immutable identity-checked fixture catalogue. Only canonical fixture objects resolve to generated MP4/HLS URLs. Neither DHT proposals nor quarantine receipts enter this catalogue.
+
+`Player.tsx` shares Video.js/HLS.js playback between viewer and playback lab, including resume by opaque demo ID, seeking, retry, captions and QoE metrics. Electron serves built assets over a random loopback HTTP port with byte ranges. Its renderer has sandbox, context isolation and web security enabled, Node integration disabled, new windows denied and fullscreen restricted to the trusted origin.
+
+`CreatorStudio.tsx` prepares browser-local drafts. `scripts/prepare-creator.mjs` probes and packages locally owned media with FFprobe/FFmpeg, private staging and output guards. The opt-in tus service in `server/creator-ingest.mjs` binds 127.0.0.1:4785; Vite proxies only explicitly enabled local requests. Uploaded bytes and receipts live outside Vite's root. Receipts record quarantined/unverified/unpublished state. Ingest validates metadata and size; it does not claim codec scanning, malware detection or trusted processing of uploaded bytes.
+
+`CatalogueLab.tsx` uses only the Holochain App API at the pinned browser endpoint ws://127.0.0.1:65001. Tokens remain byte arrays; local private signing credentials are cell-bound, and a signed my_agent_key call verifies identity. Native browser WebSocket options, bounded close, classified errors and narrow wasm-unsafe-eval CSP are preserved. Admin API access exists only in explicit Node administration scripts.
+
+The separate `dna/video_catalogue` workspace pins HDK 0.7 / HDI 0.8. Integrity validation enforces immutable author-bound proposals and reviews, independent reviewers from immutable DNA properties, no self-review, append-only links and false playback/export grants. Coordinator functions derive identity from agent_info and create/index records. Findings remain independent records; no approved-publication state is synthesized.
+
+Reviewer schema and property changes alter the DNA hash/network. All participating reviewers/publishers need the same newly packed DNA. Old proposals require a separately reviewed migration; source-chain history is not automatically transferred. No unstable migration API is assumed. Empty reviewer_agents denies all review writes.
+
+`LiveLab.tsx` and `src/core/moq-*` speak the external holochain-moq app-web watch-ownership interface, default 127.0.0.1:4480. Compatibility requires that project's Rust watch-ownership change (holochain-moq PR #1): begin returns watch_id plus token; state/video attendance and stop use the owning token. Older unscoped stop is deliberately unavailable. No external repository was modified. Mock-controller tests validate this contract, not real QUIC delivery. Current browser carrier is AV1 video-only; audio and Firefox codec support are not established.

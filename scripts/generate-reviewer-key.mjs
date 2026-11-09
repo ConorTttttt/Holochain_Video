@@ -21,7 +21,7 @@ try{
   console.log('Install the app for this generated key using catalogue:setup --agent-key <PUBLIC_AGENT_KEY>.');
   console.log('Its secret stays in this conductor keystore; do not use a different conductor to install it.');
 }catch(e){
-  console.error('Reviewer public-key generation failed: '+String(e?.message||e));process.exitCode=1;
+  console.error('Reviewer public-key generation failed. Check the local Admin API; no conductor error details displayed.');process.exitCode=1;
 }finally{
   try{await admin?.client?.close();}catch{}
 }

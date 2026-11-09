@@ -205,6 +205,6 @@ export function CatalogueLab() {
           Rights review and actual public video delivery require a later audited workflow.</p>
       </div>
     </div>
-    <RightsReviewLab connection={connection}/>
+    <RightsReviewLab key={connection?.agentB64 ?? "disconnected"} connection={connection}/>
   </section>;
 }
