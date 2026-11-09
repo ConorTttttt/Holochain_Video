@@ -50,4 +50,4 @@ jobs:
       - name: Trace transitive WASM randomness dependency
         run: cargo tree --manifest-path dna/video_catalogue/Cargo.toml --target wasm32-unknown-unknown --invert getrandom@0.3.4
       - name: Compile actual Holochain WASM zomes
-        run: cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown
+        run: RUSTFLAGS='--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined' cargo build --manifest-path dna/video_catalogue/Cargo.toml --release --target wasm32-unknown-unknown

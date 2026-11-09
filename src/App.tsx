@@ -52,7 +52,7 @@ export function App() {
   return <div className="shell">
     <aside className="sidebar">
       <div className="logo"><span className="logo-symbol">H</span><span>Holochain<br/><strong>Video</strong></span></div>
-      <div className="sidebar-label">SPRINT 06</div>
+      <div className="sidebar-label">SPRINT 07</div>
       <button type="button" className={'sidebar-link ' + (view === 'vod' ? 'nav-current' : '')}
         onClick={() => setView('vod')} aria-pressed={view === 'vod'}>▶ &nbsp; On-demand HLS</button>
       <button type="button" className={'sidebar-link ' + (view === 'live' ? 'nav-current' : '')}
@@ -67,7 +67,7 @@ export function App() {
     <main className="content">
       <header className="topbar"><div><span className="eyebrow">Development workspace</span>
           <h1>{view === 'live' ? 'MoQ live video laboratory' : view === 'studio' ? 'Creator Studio' : view === 'catalogue' ? 'Signed catalogue proposals' : 'Video playback laboratory'}</h1></div>
-        <span className="chip">Sprint 6 · Holochain catalogue</span>
+        <span className="chip">Sprint 7 · Independent review</span>
       </header>
       <nav className="mobile-sections" aria-label="Development sections">
         <button type="button" aria-pressed={view === 'vod'} onClick={() => setView('vod')}>On-demand</button>

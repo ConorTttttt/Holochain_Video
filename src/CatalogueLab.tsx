@@ -3,6 +3,7 @@ import { encodeHashToBase64 } from '@holochain/client';
 import { buildCatalogueProposalInput, verifyQuarantineReceipt } from './core/catalogue-proposal';
 import { catalogueZomeCall, closeVideoCatalogue, connectVideoCatalogue } from './core/catalogue-connection';
 import { parseCatalogueAuthFile } from './core/catalogue-auth';
+import { RightsReviewLab } from './RightsReviewLab';
 
 type Receipt = {
   schema: string; id: string; title: string; creator: string; sha256: string;
@@ -131,7 +132,7 @@ export function CatalogueLab() {
 
   return <section className="studio catalogue-lab" aria-label="Holochain catalogue proposals">
     <div className="studio-intro">
-      <span className="eyebrow accent">SPRINT 06 · REAL AGENT AUTHORITY</span>
+      <span className="eyebrow accent">SPRINT 07 · REVIEWER GOVERNANCE</span>
       <h2>Holochain catalogue proposals</h2>
       <p>Connect to your own local Holochain 0.7 video_catalogue hApp.
         The conductor signs immutable proposal actions using your agent key.
@@ -204,5 +205,6 @@ export function CatalogueLab() {
           Rights review and actual public video delivery require a later audited workflow.</p>
       </div>
     </div>
+    <RightsReviewLab connection={connection}/>
   </section>;
 }
