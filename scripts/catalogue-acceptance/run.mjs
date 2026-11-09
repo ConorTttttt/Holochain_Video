@@ -89,6 +89,17 @@ async function eventually(fn,accept){
   }
   throw Error('cross_conductor_consistency_timeout');
 }
+async function retryDependencyWrite(id,fn){
+  const started=Date.now();let attempts=0;
+  while(true){
+    attempts++;
+    try{const value=await fn();(report.dependencyWriteRetries??={})[id]=attempts-1;return value;}
+    catch(error){
+      if(!/commit could not be completed but may be retried: DepMissingFromDht/.test(String(error.message))||Date.now()-started>=30000)throw error;
+      await peers();await pause(500);
+    }
+  }
+}
 const proposalInput=syntheticCatalogueProposal;
 const proposalEntry=(u,extra={})=>({...proposalInput('raw'),schema:'holochain-video.catalogue-proposal.v1',publisher:b64(u.agent),status:'awaiting_review',rights_verified:false,publicly_playable:false,...extra});
 const reviewEntry=(u,hash,extra={})=>({schema:'holochain-video.rights-review.v1',proposal_hash:hash,reviewer:b64(u.agent),finding:'evidence_checked',reason_code:'original_evidence',status:'recorded',grants_playback:false,grants_export:false,...extra});
@@ -232,8 +243,8 @@ try{
   await reject('allowlisted-bob-self-review-integrity-denied','integrity',()=>call(bob,'raw_review',reviewEntry(bob,bobHash),true),/publisher cannot review own proposal/);
   let first,second;
   await check('independent-bob-records-conflicting-findings','coordinator',async()=>{
-    first=await call(bob,'submit_rights_review',reviewInput(aliceHash));
-    second=await call(bob,'submit_rights_review',{...reviewInput(aliceHash),finding:'rejected',reason_code:'missing_rights'});
+    first=await retryDependencyWrite('first-finding',()=>call(bob,'submit_rights_review',reviewInput(aliceHash)));
+    second=await retryDependencyWrite('conflicting-finding',()=>call(bob,'submit_rights_review',{...reviewInput(aliceHash),finding:'rejected',reason_code:'missing_rights'}));
     assert.notEqual(b64(first),b64(second));
   });
   await check('bob-retrieves-own-two-findings','coordinator',async()=>assert.equal((await call(bob,'get_rights_reviews',aliceHash)).length,2));
