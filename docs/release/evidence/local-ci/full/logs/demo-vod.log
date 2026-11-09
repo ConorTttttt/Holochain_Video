@@ -1,0 +1,14 @@
+
+> holochain-video@0.6.0 demo:vod
+> npm run fixtures && npm run vod:package -- --input public/demo/demo.mp4 --output public/vod-test
+
+
+> holochain-video@0.6.0 fixtures
+> node scripts/create-fixtures.mjs
+
+Generated public/demo/demo.mp4 and adaptive public/demo/master.m3u8
+
+> holochain-video@0.6.0 vod:package
+> node scripts/package-vod.mjs --input public/demo/demo.mp4 --output public/vod-test
+
+Created 2 HLS VOD renditions at /mnt/holochain/tmp/holo-local-ci-y9TdY8/source/public/vod-test

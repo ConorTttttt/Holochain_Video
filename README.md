@@ -22,6 +22,8 @@ Open http://127.0.0.1:5173. Discover uses only explicitly authorised synthetic f
 
 Uploads, receipts, proposals and review findings do **not** grant publication, public playback, purchases or exports. The ingest service is a loopback-only unauthenticated development tool. Untrusted media stays quarantined until a future audited processing and publication service exists.
 
+Run `npm run ci:local` for the complete isolated regression report, or `npm run ci:local:quick` for development checks. See [local CI setup](docs/release/local-ci.md).
+
 Read [architecture](docs/architecture.md), [development](docs/development.md), [testing](docs/testing.md), [RC roadmap](docs/release/v1.0.0-rc1-roadmap.md) and [consolidation report](docs/release/rc-sprint1-report.md). Historical SPRINT-01 through SPRINT-08 notes retain their original acceptance context; this documentation supersedes their integration status.
 
 Holochain reviewer entry/link types and immutable properties change the DNA hash. Existing Sprint 6 cells are not upgraded in place: use a new experimental network or an explicitly designed migration. No conductor, credentials, grants or user uploads are changed by installing this source tree.

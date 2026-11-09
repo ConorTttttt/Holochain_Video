@@ -1,0 +1,62 @@
+
+> holochain-video@0.6.0 test:review
+> node --test tests/rights-review.test.mjs tests/catalogue-contract.test.mjs tests/catalogue-grant-scope.test.mjs
+
+TAP version 13
+# Subtest: DNA manifest and role match the Holochain JavaScript client
+ok 1 - DNA manifest and role match the Holochain JavaScript client
+  ---
+  duration_ms: 0.83531
+  type: 'test'
+  ...
+# Subtest: catalogue schema is author-derived; no false publish or rights-verification entry exists
+ok 2 - catalogue schema is author-derived; no false publish or rights-verification entry exists
+  ---
+  duration_ms: 0.235443
+  type: 'test'
+  ...
+# Subtest: production CSP allows WebAssembly only, preserving strict JS script execution and pinned Holochain API
+ok 3 - production CSP allows WebAssembly only, preserving strict JS script execution and pinned Holochain API
+  ---
+  duration_ms: 0.168623
+  type: 'test'
+  ...
+# Subtest: rights review requires immutable DNA author governance and never grants public playback
+ok 4 - rights review requires immutable DNA author governance and never grants public playback
+  ---
+  duration_ms: 0.775542
+  type: 'test'
+  ...
+# Subtest: publisher grants allow inspection without review writes or unrestricted functions
+ok 5 - publisher grants allow inspection without review writes or unrestricted functions
+  ---
+  duration_ms: 1.30141
+  type: 'test'
+  ...
+# Subtest: rights review request contains only action hash, finding and reason
+ok 6 - rights review request contains only action hash, finding and reason
+  ---
+  duration_ms: 1.449275
+  type: 'test'
+  ...
+# Subtest: untrusted client UI never allows self-review, missing reviewer permission or approved content
+ok 7 - untrusted client UI never allows self-review, missing reviewer permission or approved content
+  ---
+  duration_ms: 0.174856
+  type: 'test'
+  ...
+# Subtest: missing identities never enable review controls
+ok 8 - missing identities never enable review controls
+  ---
+  duration_ms: 0.112951
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 50.998241

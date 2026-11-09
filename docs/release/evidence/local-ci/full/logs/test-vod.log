@@ -1,0 +1,20 @@
+
+> holochain-video@0.6.0 test:vod
+> node --test tests/vod-package.test.mjs
+
+TAP version 13
+# Subtest: packaged VOD has aligned 360p and 180p fMP4 HLS renditions
+ok 1 - packaged VOD has aligned 360p and 180p fMP4 HLS renditions
+  ---
+  duration_ms: 0.820372
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43.213425

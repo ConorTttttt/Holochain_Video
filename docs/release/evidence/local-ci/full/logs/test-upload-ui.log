@@ -1,0 +1,19 @@
+
+> holochain-video@0.6.0 test:upload-ui
+> playwright test --config playwright.ingest.config.mjs --reporter=list
+
+[WebServer] (node:2285) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2305) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:2334) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e-ingest/upload.spec.mjs:4:1 › Creator Studio uploads a rights draft and synthetic MP4 to local quarantine (762ms)
+  ✓  2 [chromium] › tests/e2e-ingest/upload.spec.mjs:21:1 › upload is blocked until distribution and transcode rights are confirmed (452ms)
+
+  2 passed (2.6s)

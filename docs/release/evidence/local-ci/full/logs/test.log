@@ -1,0 +1,584 @@
+
+> holochain-video@0.6.0 test
+> node --test tests/source.test.mjs tests/qoe.test.mjs tests/progress.test.mjs tests/moq-wire.test.mjs tests/moq-client.test.mjs tests/moq-decoder.test.mjs tests/moq-dev-config.test.mjs tests/moq-watch.test.mjs tests/creator-draft.test.mjs tests/upload-policy.test.mjs tests/catalogue-proposal.test.mjs tests/catalogue-connection.test.mjs tests/catalogue-auth.test.mjs tests/rights-review.test.mjs tests/viewer-catalogue.test.mjs
+
+TAP version 13
+# Subtest: local app signing grant import validates private key sizes and cell identity
+ok 1 - local app signing grant import validates private key sizes and cell identity
+  ---
+  duration_ms: 1.782932
+  type: 'test'
+  ...
+# Subtest: rejects malformed grants rather than importing arbitrary credentials
+ok 2 - rejects malformed grants rather than importing arbitrary credentials
+  ---
+  duration_ms: 0.457657
+  type: 'test'
+  ...
+# Subtest: Holochain App API tokens remain byte arrays, and manual base64 decodes to the same bytes
+ok 3 - Holochain App API tokens remain byte arrays, and manual base64 decodes to the same bytes
+  ---
+  duration_ms: 0.973485
+  type: 'test'
+  ...
+# Subtest: schema, key, secret and cell failures are reported separately without leaking values
+ok 4 - schema, key, secret and cell failures are reported separately without leaking values
+  ---
+  duration_ms: 0.730207
+  type: 'test'
+  ...
+# Subtest: rejects remote app addresses, invalid ports, wrong hApp role
+ok 5 - rejects remote app addresses, invalid ports, wrong hApp role
+  ---
+  duration_ms: 1.5501
+  type: 'test'
+  ...
+# Subtest: connects using app authentication token and uses agent identity from conductor, not UI input
+ok 6 - connects using app authentication token and uses agent identity from conductor, not UI input
+  ---
+  duration_ms: 0.946462
+  type: 'test'
+  ...
+# Subtest: missing role closes connection and missing token is refused
+ok 7 - missing role closes connection and missing token is refused
+  ---
+  duration_ms: 0.635266
+  type: 'test'
+  ...
+# Subtest: conductor token rejection and unreachable conductor are distinct, non-leaking errors
+ok 8 - conductor token rejection and unreachable conductor are distinct, non-leaking errors
+  ---
+  duration_ms: 0.845483
+  type: 'test'
+  ...
+# Subtest: browser runtime never passes Node ws options as WebSocket subprotocols
+ok 9 - browser runtime never passes Node ws options as WebSocket subprotocols
+  ---
+  duration_ms: 0.284311
+  type: 'test'
+  ...
+# Subtest: connect verifies a signed my_agent_key call matches the authenticated agent
+ok 10 - connect verifies a signed my_agent_key call matches the authenticated agent
+  ---
+  duration_ms: 0.631026
+  type: 'test'
+  ...
+# Subtest: every catalogue failure class has a distinct code and leaks no secret
+ok 11 - every catalogue failure class has a distinct code and leaks no secret
+  ---
+  duration_ms: 1.038654
+  type: 'test'
+  ...
+# Subtest: creates a minimal signed-zome request without file paths, upload IDs or publisher impersonation
+ok 12 - creates a minimal signed-zome request without file paths, upload IDs or publisher impersonation
+  ---
+  duration_ms: 2.082109
+  type: 'test'
+  ...
+# Subtest: rejects unquarantined, already published or unreviewed-intent corruption
+ok 13 - rejects unquarantined, already published or unreviewed-intent corruption
+  ---
+  duration_ms: 0.738625
+  type: 'test'
+  ...
+# Subtest: does not allow invalid paid export rights or missing rights basis
+ok 14 - does not allow invalid paid export rights or missing rights basis
+  ---
+  duration_ms: 0.282607
+  type: 'test'
+  ...
+# Subtest: rejects overly detailed/private synopsis fields
+ok 15 - rejects overly detailed/private synopsis fields
+  ---
+  duration_ms: 1.528998
+  type: 'test'
+  ...
+# Subtest: validates and normalises a local draft, never grants published status
+ok 16 - validates and normalises a local draft, never grants published status
+  ---
+  duration_ms: 1.296987
+  type: 'test'
+  ...
+# Subtest: licensed works require an explicit reference and distribution permissions
+ok 17 - licensed works require an explicit reference and distribution permissions
+  ---
+  duration_ms: 0.725468
+  type: 'test'
+  ...
+# Subtest: permanent-export intent cannot be selected without explicit file-export permission
+ok 18 - permanent-export intent cannot be selected without explicit file-export permission
+  ---
+  duration_ms: 0.246696
+  type: 'test'
+  ...
+# Subtest: rejects unknown schemas, empty title, invalid offering and excessive fields
+ok 19 - rejects unknown schemas, empty title, invalid offering and excessive fields
+  ---
+  duration_ms: 0.325349
+  type: 'test'
+  ...
+# Subtest: uses relative same-origin development API endpoints and omit credentials
+ok 20 - uses relative same-origin development API endpoints and omit credentials
+  ---
+  duration_ms: 1.789524
+  type: 'test'
+  ...
+# Subtest: rejects malformed or injected session IDs and handles admission failure
+ok 21 - rejects malformed or injected session IDs and handles admission failure
+  ---
+  duration_ms: 1.360033
+  type: 'test'
+  ...
+# Subtest: video websocket stays on same local app origin
+ok 22 - video websocket stays on same local app origin
+  ---
+  duration_ms: 2.745095
+  type: 'test'
+  ...
+# Subtest: beginMoqWatch returns the Rust-issued id and token, and does not leave the token in the state
+ok 23 - beginMoqWatch returns the Rust-issued id and token, and does not leave the token in the state
+  ---
+  duration_ms: 0.344642
+  type: 'test'
+  ...
+# Subtest: stop is scoped to a watch id and sends the token as a Bearer credential (keepalive supported)
+ok 24 - stop is scoped to a watch id and sends the token as a Bearer credential (keepalive supported)
+  ---
+  duration_ms: 0.57088
+  type: 'test'
+  ...
+# Subtest: the owner token rides on state polls and the video socket sub-protocol, never in a URL
+ok 25 - the owner token rides on state polls and the video socket sub-protocol, never in a URL
+  ---
+  duration_ms: 0.440464
+  type: 'test'
+  ...
+# Subtest: HTTP errors keep their status so callers can distinguish 403 / 404 / 409
+ok 26 - HTTP errors keep their status so callers can distinguish 403 / 404 / 409
+  ---
+  duration_ms: 0.591697
+  type: 'test'
+  ...
+# Subtest: waits for initial keyframe, then decodes AV1 timestamps in microseconds
+ok 27 - waits for initial keyframe, then decodes AV1 timestamps in microseconds
+  ---
+  duration_ms: 2.342254
+  type: 'test'
+  ...
+# Subtest: reconnect resets decoder, drops stale epochs/deltas and old decoded frames
+ok 28 - reconnect resets decoder, drops stale epochs/deltas and old decoded frames
+  ---
+  duration_ms: 0.51035
+  type: 'test'
+  ...
+# Subtest: decoder errors recover on next keyframe, never on a delta
+ok 29 - decoder errors recover on next keyframe, never on a delta
+  ---
+  duration_ms: 0.514434
+  type: 'test'
+  ...
+# Subtest: stopping releases pending frames, decoder, and the socket exactly once
+ok 30 - stopping releases pending frames, decoder, and the socket exactly once
+  ---
+  duration_ms: 1.053975
+  type: 'test'
+  ...
+# Subtest: capability detection distinguishes missing secure context and AV1 support
+ok 31 - capability detection distinguishes missing secure context and AV1 support
+  ---
+  duration_ms: 0.616916
+  type: 'test'
+  ...
+# Subtest: epoch change (automatic reconnect) keeps cumulative counters; a new start() resets them
+ok 32 - epoch change (automatic reconnect) keeps cumulative counters; a new start() resets them
+  ---
+  duration_ms: 0.73982
+  type: 'test'
+  ...
+# Subtest: default port stays 5173 when HOLO_MOQ_DEV_PORT is unset
+ok 33 - default port stays 5173 when HOLO_MOQ_DEV_PORT is unset
+  ---
+  duration_ms: 0.834409
+  type: 'test'
+  ...
+# Subtest: accepts an explicit valid port
+ok 34 - accepts an explicit valid port
+  ---
+  duration_ms: 0.194879
+  type: 'test'
+  ...
+# Subtest: rejects invalid ports with a message naming the variable
+ok 35 - rejects invalid ports with a message naming the variable
+  ---
+  duration_ms: 0.428817
+  type: 'test'
+  ...
+# Subtest: rejects the Rust control-surface port
+ok 36 - rejects the Rust control-surface port
+  ---
+  duration_ms: 0.106946
+  type: 'test'
+  ...
+# Subtest: HTTP policy: exact Host, non-GET requires exact same-origin Origin
+ok 37 - HTTP policy: exact Host, non-GET requires exact same-origin Origin
+  ---
+  duration_ms: 0.21292
+  type: 'test'
+  ...
+# Subtest: WebSocket policy needs same-origin Host AND Origin for the selected port
+ok 38 - WebSocket policy needs same-origin Host AND Origin for the selected port
+  ---
+  duration_ms: 0.119177
+  type: 'test'
+  ...
+# Subtest: CSP swaps only the pinned HMR websocket entry and never widens
+ok 39 - CSP swaps only the pinned HMR websocket entry and never widens
+  ---
+  duration_ms: 0.360198
+  type: 'test'
+  ...
+# Subtest: vite.config.ts: default 5173, strictPort, loopback only, bridge off
+ok 40 - vite.config.ts: default 5173, strictPort, loopback only, bridge off
+  ---
+  duration_ms: 32.492489
+  type: 'test'
+  ...
+# Subtest: vite.config.ts: HOLO_MOQ_DEV_PORT=5174 moves server, guard and proxy together
+ok 41 - vite.config.ts: HOLO_MOQ_DEV_PORT=5174 moves server, guard and proxy together
+  ---
+  duration_ms: 10.487885
+  type: 'test'
+  ...
+# Subtest: vite.config.ts rejects an invalid port
+ok 42 - vite.config.ts rejects an invalid port
+  ---
+  duration_ms: 9.378504
+  type: 'test'
+  ...
+# Subtest: run-moq-dev exits 2 with a clear error on invalid or unsupported values
+ok 43 - run-moq-dev exits 2 with a clear error on invalid or unsupported values
+  ---
+  duration_ms: 150.472227
+  type: 'test'
+  ...
+# Subtest: error mapping: access denied, unavailable and unknown never expose raw server text
+ok 44 - error mapping: access denied, unavailable and unknown never expose raw server text
+  ---
+  duration_ms: 1.442354
+  type: 'test'
+  ...
+# Subtest: redactForLog removes agent keys and long opaque tokens
+ok 45 - redactForLog removes agent keys and long opaque tokens
+  ---
+  duration_ms: 0.599726
+  type: 'test'
+  ...
+# Subtest: private-session denial surfaces an access-denied error and no video evidence
+ok 46 - private-session denial surfaces an access-denied error and no video evidence
+  ---
+  duration_ms: 1.630456
+  type: 'test'
+  ...
+# Subtest: unavailable publisher shows the unavailable message
+ok 47 - unavailable publisher shows the unavailable message
+  ---
+  duration_ms: 11.626428
+  type: 'test'
+  ...
+# Subtest: a request failure on start is mapped, and a new attempt clears the old error
+ok 48 - a request failure on start is mapped, and a new attempt clears the old error
+  ---
+  duration_ms: 1.929784
+  type: 'test'
+  ...
+# Subtest: counters, picture and notice reset between distinct watch attempts
+ok 49 - counters, picture and notice reset between distinct watch attempts
+  ---
+  duration_ms: 0.684038
+  type: 'test'
+  ...
+# Subtest: automatic reconnect of the SAME watch keeps viewer and counters
+ok 50 - automatic reconnect of the SAME watch keeps viewer and counters
+  ---
+  duration_ms: 0.445979
+  type: 'test'
+  ...
+# Subtest: stale callbacks and stale polls cannot touch a newer attempt
+ok 51 - stale callbacks and stale polls cannot touch a newer attempt
+  ---
+  duration_ms: 0.646949
+  type: 'test'
+  ...
+# Subtest: a watch that is no longer ours is ended locally WITHOUT stopping the other viewer
+ok 52 - a watch that is no longer ours is ended locally WITHOUT stopping the other viewer
+  ---
+  duration_ms: 0.569935
+  type: 'test'
+  ...
+# Subtest: leave is idempotent: repeated and concurrent stops make one request
+ok 53 - leave is idempotent: repeated and concurrent stops make one request
+  ---
+  duration_ms: 1.459749
+  type: 'test'
+  ...
+# Subtest: publisher-ended session reports a notice, not an error
+ok 54 - publisher-ended session reports a notice, not an error
+  ---
+  duration_ms: 3.844621
+  type: 'test'
+  ...
+# Subtest: pagehide sends one keepalive stop for the watch this page owns, with its token and session
+ok 55 - pagehide sends one keepalive stop for the watch this page owns, with its token and session
+  ---
+  duration_ms: 1.08604
+  type: 'test'
+  ...
+# Subtest: duplicate cleanup is harmless: pagehide + leave + pagehide + dispose produce one stop
+ok 56 - duplicate cleanup is harmless: pagehide + leave + pagehide + dispose produce one stop
+  ---
+  duration_ms: 0.41965
+  type: 'test'
+  ...
+# Subtest: pagehide with no owned watch sends nothing (idle page, failed or still-starting attempt)
+ok 57 - pagehide with no owned watch sends nothing (idle page, failed or still-starting attempt)
+  ---
+  duration_ms: 0.375082
+  type: 'test'
+  ...
+# Subtest: visibility changes are not treated as closing the page
+ok 58 - visibility changes are not treated as closing the page
+  ---
+  duration_ms: 0.28849
+  type: 'test'
+  ...
+# Subtest: attach is idempotent and detach removes every handler (no accumulation across attempts or mounts)
+ok 59 - attach is idempotent and detach removes every handler (no accumulation across attempts or mounts)
+  ---
+  duration_ms: 3.782406
+  type: 'test'
+  ...
+# Subtest: a failed pagehide stop keeps ownership so a bfcache-restored page can recover
+ok 60 - a failed pagehide stop keeps ownership so a bfcache-restored page can recover
+  ---
+  duration_ms: 2.396827
+  type: 'test'
+  ...
+# Subtest: a successful pagehide stop explains itself when the page is restored from bfcache
+ok 61 - a successful pagehide stop explains itself when the page is restored from bfcache
+  ---
+  duration_ms: 0.686528
+  type: 'test'
+  ...
+# Subtest: a stale pagehide response cannot affect a newer attempt
+ok 62 - a stale pagehide response cannot affect a newer attempt
+  ---
+  duration_ms: 1.57099
+  type: 'test'
+  ...
+# Subtest: a late stop reply for an older watch cannot end a newer attempt (ids are per watch, not per session)
+ok 63 - a late stop reply for an older watch cannot end a newer attempt (ids are per watch, not per session)
+  ---
+  duration_ms: 0.59481
+  type: 'test'
+  ...
+# Subtest: only the owner token accompanies state polls, and only while the attempt is owned and not stopped
+ok 64 - only the owner token accompanies state polls, and only while the attempt is owned and not stopped
+  ---
+  duration_ms: 0.327521
+  type: 'test'
+  ...
+# Subtest: a 404 or 409 on stop means the watch already ended: no error is shown
+ok 65 - a 404 or 409 on stop means the watch already ended: no error is shown
+  ---
+  duration_ms: 0.415701
+  type: 'test'
+  ...
+# Subtest: the viewer is created with the owner token so its socket attends the watch
+ok 66 - the viewer is created with the owner token so its socket attends the watch
+  ---
+  duration_ms: 0.84821
+  type: 'test'
+  ...
+# Subtest: a closed video socket (e.g. proxy restart) is re-attached while the same watch is still ours
+ok 67 - a closed video socket (e.g. proxy restart) is re-attached while the same watch is still ours
+  ---
+  duration_ms: 2.852017
+  type: 'test'
+  ...
+# Subtest: a closed socket for a watch the service reports finished leads to its stop, not a re-attach
+ok 68 - a closed socket for a watch the service reports finished leads to its stop, not a re-attach
+  ---
+  duration_ms: 2.547231
+  type: 'test'
+  ...
+# Subtest: a transient "service unavailable" alert clears once the service answers again; other errors stay
+ok 69 - a transient "service unavailable" alert clears once the service answers again; other errors stay
+  ---
+  duration_ms: 0.896157
+  type: 'test'
+  ...
+# Subtest: decodes the actual Rust app-web media envelope, not the QUIC wire format
+ok 70 - decodes the actual Rust app-web media envelope, not the QUIC wire format
+  ---
+  duration_ms: 1.895864
+  type: 'test'
+  ...
+# Subtest: epoch control message and subarray buffer offsets are interpreted correctly
+ok 71 - epoch control message and subarray buffer offsets are interpreted correctly
+  ---
+  duration_ms: 0.216158
+  type: 'test'
+  ...
+# Subtest: rejects truncated, unknown, oversized and unsafe-timestamp packets
+ok 72 - rejects truncated, unknown, oversized and unsafe-timestamp packets
+  ---
+  duration_ms: 0.210704
+  type: 'test'
+  ...
+# Subtest: restores an opaque test title, not its URL
+ok 73 - restores an opaque test title, not its URL
+  ---
+  duration_ms: 1.460062
+  type: 'test'
+  ...
+# Subtest: ignores near-start, near-end, corrupt, wrong-duration and stale positions
+ok 74 - ignores near-start, near-end, corrupt, wrong-duration and stale positions
+  ---
+  duration_ms: 0.431803
+  type: 'test'
+  ...
+# Subtest: refuses sensitive identifiers and gracefully handles disabled storage
+ok 75 - refuses sensitive identifiers and gracefully handles disabled storage
+  ---
+  duration_ms: 0.291078
+  type: 'test'
+  ...
+# Subtest: clears completed title and does not resume it
+ok 76 - clears completed title and does not resume it
+  ---
+  duration_ms: 0.221784
+  type: 'test'
+  ...
+# Subtest: tracks startup, waiting, seek latency and errors
+ok 77 - tracks startup, waiting, seek latency and errors
+  ---
+  duration_ms: 1.391851
+  type: 'test'
+  ...
+# Subtest: ignores duplicate waiting and resets between sources
+ok 78 - ignores duplicate waiting and resets between sources
+  ---
+  duration_ms: 0.196198
+  type: 'test'
+  ...
+# Subtest: computes buffered ahead and dropped frames from media
+ok 79 - computes buffered ahead and dropped frames from media
+  ---
+  duration_ms: 0.181444
+  type: 'test'
+  ...
+# Subtest: rights review request contains only action hash, finding and reason
+ok 80 - rights review request contains only action hash, finding and reason
+  ---
+  duration_ms: 2.061062
+  type: 'test'
+  ...
+# Subtest: untrusted client UI never allows self-review, missing reviewer permission or approved content
+ok 81 - untrusted client UI never allows self-review, missing reviewer permission or approved content
+  ---
+  duration_ms: 0.264193
+  type: 'test'
+  ...
+# Subtest: missing identities never enable review controls
+ok 82 - missing identities never enable review controls
+  ---
+  duration_ms: 0.177941
+  type: 'test'
+  ...
+# Subtest: classifies HLS case-insensitively, even with a query string
+ok 83 - classifies HLS case-insensitively, even with a query string
+  ---
+  duration_ms: 1.428179
+  type: 'test'
+  ...
+# Subtest: permits explicitly selected HLS for extensionless URLs
+ok 84 - permits explicitly selected HLS for extensionless URLs
+  ---
+  duration_ms: 0.270352
+  type: 'test'
+  ...
+# Subtest: blocks untrusted schemes, credentials and public plaintext HTTP
+ok 85 - blocks untrusted schemes, credentials and public plaintext HTTP
+  ---
+  duration_ms: 0.395749
+  type: 'test'
+  ...
+# Subtest: accepts local development HTTP and rejects malformed input
+ok 86 - accepts local development HTTP and rejects malformed input
+  ---
+  duration_ms: 1.083859
+  type: 'test'
+  ...
+# Subtest: local sources must be browser blob URLs
+ok 87 - local sources must be browser blob URLs
+  ---
+  duration_ms: 0.398319
+  type: 'test'
+  ...
+# Subtest: demo source variants are explicit
+ok 88 - demo source variants are explicit
+  ---
+  duration_ms: 0.282651
+  type: 'test'
+  ...
+# Subtest: upload creation validates prior rights declarations and an explicit file length
+ok 89 - upload creation validates prior rights declarations and an explicit file length
+  ---
+  duration_ms: 1.323911
+  type: 'test'
+  ...
+# Subtest: upload metadata refuses extra user-provided paths and oversized drafts
+ok 90 - upload metadata refuses extra user-provided paths and oversized drafts
+  ---
+  duration_ms: 0.412154
+  type: 'test'
+  ...
+# Subtest: private local service rejects cross-site mutations and DNS rebind authorities
+ok 91 - private local service rejects cross-site mutations and DNS rebind authorities
+  ---
+  duration_ms: 1.181765
+  type: 'test'
+  ...
+# Subtest: demo collection is local, finite, labelled and has no approved creator media
+ok 92 - demo collection is local, finite, labelled and has no approved creator media
+  ---
+  duration_ms: 1.355159
+  type: 'test'
+  ...
+# Subtest: a fake Holochain reviewed proposal or cloned fixture cannot become playable
+ok 93 - a fake Holochain reviewed proposal or cloned fixture cannot become playable
+  ---
+  duration_ms: 0.189661
+  type: 'test'
+  ...
+# Subtest: category and search filters handle no matches and reject unrecognised filters
+ok 94 - category and search filters handle no matches and reject unrecognised filters
+  ---
+  duration_ms: 1.640286
+  type: 'test'
+  ...
+# Subtest: only known viewer routes resolve; hash cannot request an arbitrary URL or upload
+ok 95 - only known viewer routes resolve; hash cannot request an arbitrary URL or upload
+  ---
+  duration_ms: 0.899361
+  type: 'test'
+  ...
+1..95
+# tests 95
+# suites 0
+# pass 95
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 420.286481

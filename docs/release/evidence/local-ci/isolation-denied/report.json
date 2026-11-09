@@ -1,0 +1,33 @@
+{
+  "schema": "holochain-video.local-ci.v1",
+  "runId": "2026-11-09T17-57-39-364Z-1145268",
+  "mode": "quick",
+  "startedAt": "2026-11-09T17:57:39.364Z",
+  "status": "FAIL",
+  "complete": false,
+  "os": {
+    "platform": "linux",
+    "release": "7.0.0-38-generic",
+    "arch": "x64"
+  },
+  "versions": {
+    "node": "v22.23.4"
+  },
+  "steps": [],
+  "manualExclusions": [
+    "Real-conductor catalogue authentication test (tests/catalogue-live.test.mjs)",
+    "Real-conductor browser test (tests/e2e/catalogue-live.spec.mjs)",
+    "Two-agent DHT, host security mutation and platform acceptance require separate authorization."
+  ],
+  "commit": "9d752df17996d3238c8d06e39552d9eb3e01cced",
+  "branch": "chore/rc1-local-ci",
+  "dirty": true,
+  "sourceDiffSha256": "a65309a2981ea893e0b8f3a7cda1054aa7eea0f5b38136c97cdb44a2b604906a",
+  "lockfiles": {
+    "package-lock.json": "36ddd33bbc48b8e65de648d33ab05c2dfe19f26bf0930ddff938bf40d192ebe3",
+    "dna/video_catalogue/Cargo.lock": "919ef67613957b01ecf3e9201b4071f7efc9706d529ab912e7982a04c4aeec8e"
+  },
+  "sourceSha256": "f2fc9b5c216621be238dd9c3b087c4edec610b9cacc9e89fb62eecb90b9a07d6",
+  "error": "Isolation or worker failed; no required checks may be inferred as passed. See isolation.log.",
+  "finishedAt": "2026-11-09T17:57:39.472Z"
+}

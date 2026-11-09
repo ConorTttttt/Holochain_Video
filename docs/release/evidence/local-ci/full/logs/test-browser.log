@@ -1,0 +1,46 @@
+
+> holochain-video@0.6.0 test:browser
+> playwright test --reporter=list
+
+[WebServer] (node:1206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 32 tests using 1 worker
+
+(node:1234) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/e2e/catalogue-connect.spec.mjs:104:1 › connects with a valid auth file: WASM signing under real CSP, agent shown, no secrets rendered (860ms)
+  ✓   2 [chromium] › tests/e2e/catalogue-connect.spec.mjs:125:1 › malformed auth files are rejected without connecting (397ms)
+  ✓   3 [chromium] › tests/e2e/catalogue-connect.spec.mjs:140:1 › rejected or expired token is reported as a token problem, not an unreachable conductor (426ms)
+  ✓   4 [chromium] › tests/e2e/catalogue-connect.spec.mjs:150:1 › signing grant rejected by conductor never renders the echoed cap secret (449ms)
+  ✓   5 [chromium] › tests/e2e/catalogue-connect.spec.mjs:165:1 › signing credentials missing (token only) is reported distinctly (419ms)
+  ✓   6 [chromium] › tests/e2e/catalogue-connect.spec.mjs:174:1 › a WebSocket that cannot open is reported as App API unavailable, and connect-src stays pinned (417ms)
+  ✓   7 [chromium] › tests/e2e/catalogue-connect.spec.mjs:191:1 › connection closed during a call is reported as an unexpected close (440ms)
+  ✓   8 [chromium] › tests/e2e/catalogue-connect.spec.mjs:209:1 › proposal flow: consent required, publisher from agent, awaiting_review, never rights-verified or playable (566ms)
+  ✓   9 [chromium] › tests/e2e/catalogue-connect.spec.mjs:236:1 › zome validation rejection is shown scrubbed (555ms)
+  ✓  10 [chromium] › tests/e2e/catalogue-connect.spec.mjs:253:3 › rights review signed browser flow: independent (599ms)
+  ✓  11 [chromium] › tests/e2e/catalogue-connect.spec.mjs:253:3 › rights review signed browser flow: self (545ms)
+  ✓  12 [chromium] › tests/e2e/catalogue-connect.spec.mjs:253:3 › rights review signed browser flow: unlisted (530ms)
+  ✓  13 [chromium] › tests/e2e/catalogue-connect.spec.mjs:253:3 › rights review signed browser flow: rejected-grant (626ms)
+  -  14 [chromium] › tests/e2e/catalogue-live.spec.mjs:18:1 › browser connects to a real conductor, signs calls and shows the authenticated agent
+  ✓  15 [chromium] › tests/e2e/catalogue.spec.mjs:4:1 › catalogue tab is visible, requires real Holochain and refuses to self-approve (414ms)
+  ✓  16 [chromium] › tests/e2e/catalogue.spec.mjs:17:1 › catalogue import blocks claim of preverified rights, and links remain accessible on mobile (357ms)
+  ✓  17 [chromium] › tests/e2e/catalogue.spec.mjs:32:1 › catalogue CSP permits Holochain WebAssembly without allowing dynamic JavaScript eval (304ms)
+  ✓  18 [chromium] › tests/e2e/creator.spec.mjs:5:1 › creator can preview a local fixture and download an unpublished original-content draft (682ms)
+  ✓  19 [chromium] › tests/e2e/creator.spec.mjs:30:1 › licensed film requires a reference and permanent offline export requires permission (780ms)
+  ✓  20 [chromium] › tests/e2e/creator.spec.mjs:55:1 › Creator Studio is reachable on mobile even with sidebar hidden (359ms)
+  ✓  21 [chromium] › tests/e2e/player.spec.mjs:3:1 › loads the shared web app and the native MP4 fixture (692ms)
+  ✓  22 [chromium] › tests/e2e/player.spec.mjs:18:1 › HLS test manifest loads and renders media metadata (642ms)
+  ✓  23 [chromium] › tests/e2e/player.spec.mjs:30:1 › restores resume position for an opaque demo ID and not a URL (561ms)
+  ✓  24 [chromium] › tests/e2e/player.spec.mjs:45:1 › actually decodes and advances MP4 and packaged HLS after a seek/source switch (1.6s)
+  ✓  25 [chromium] › tests/e2e/review.spec.mjs:2:1 › rights review inspector stays disabled without real conductor credentials (349ms)
+  ✓  26 [chromium] › tests/e2e/review.spec.mjs:10:1 › mobile navigation reaches review inspector without enabling review signing (345ms)
+  ✓  27 [chromium] › tests/e2e/viewer.spec.mjs:3:1 › viewer home loads a synthetic featured clip and accessible video cards (360ms)
+  ✓  28 [chromium] › tests/e2e/viewer.spec.mjs:13:1 › browse search, category filter, no results and reset (450ms)
+  ✓  29 [chromium] › tests/e2e/viewer.spec.mjs:29:1 › a detail page accurately labels synthetic media and connects to real HLS player (773ms)
+  ✓  30 [chromium] › tests/e2e/viewer.spec.mjs:48:1 › strict deep link and history support only known demo titles (493ms)
+  ✓  31 [chromium] › tests/e2e/viewer.spec.mjs:60:1 › existing demo progress appears on cards without storing a remote watch history (446ms)
+  ✓  32 [chromium] › tests/e2e/viewer.spec.mjs:72:1 › mobile viewer navigation and detail cards have no horizontal overflow (444ms)
+
+  1 skipped
+  31 passed (19.4s)

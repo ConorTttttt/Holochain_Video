@@ -1,0 +1,175 @@
+{
+  "schema": "holochain-video.local-ci.v1",
+  "runId": "2026-11-09T18-01-30-820Z-1187072",
+  "mode": "quick",
+  "startedAt": "2026-11-09T18:01:30.820Z",
+  "status": "PASS",
+  "complete": true,
+  "os": {
+    "platform": "linux",
+    "release": "7.0.0-38-generic",
+    "arch": "x64"
+  },
+  "versions": {
+    "node": "v22.23.4",
+    "npm": "10.9.9",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "rustTargets": [
+      "wasm32-unknown-unknown",
+      "x86_64-pc-windows-gnu",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
+    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers"
+  },
+  "steps": [
+    {
+      "id": "dependencies",
+      "command": "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "status": "PASS",
+      "startedAt": "2026-11-09T18:01:31.165Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T18:01:33.143Z",
+      "log": "logs/dependencies.log",
+      "counts": null
+    },
+    {
+      "id": "test-local-ci",
+      "command": "npm run test:local-ci",
+      "status": "PASS",
+      "startedAt": "2026-11-09T18:01:33.144Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T18:01:33.308Z",
+      "log": "logs/test-local-ci.log",
+      "counts": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test",
+      "command": "npm run test",
+      "status": "PASS",
+      "startedAt": "2026-11-09T18:01:33.309Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T18:01:33.887Z",
+      "log": "logs/test.log",
+      "counts": {
+        "total": 95,
+        "passed": 95,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-catalogue",
+      "command": "npm run test:catalogue",
+      "status": "PASS",
+      "startedAt": "2026-11-09T18:01:33.888Z",
+      "expectedSkips": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T18:01:34.460Z",
+      "log": "logs/test-catalogue.log",
+      "counts": {
+        "total": 25,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 1,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-review",
+      "command": "npm run test:review",
+      "status": "PASS",
+      "startedAt": "2026-11-09T18:01:34.460Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T18:01:34.639Z",
+      "log": "logs/test-review.log",
+      "counts": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-viewer",
+      "command": "npm run test:viewer",
+      "status": "PASS",
+      "startedAt": "2026-11-09T18:01:34.639Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T18:01:34.799Z",
+      "log": "logs/test-viewer.log",
+      "counts": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "build",
+      "command": "npm run build",
+      "status": "PASS",
+      "startedAt": "2026-11-09T18:01:34.800Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T18:01:40.706Z",
+      "log": "logs/build.log",
+      "counts": null
+    }
+  ],
+  "manualExclusions": [
+    "Real-conductor catalogue authentication test (tests/catalogue-live.test.mjs)",
+    "Real-conductor browser test (tests/e2e/catalogue-live.spec.mjs)",
+    "Two-agent DHT, host security mutation and platform acceptance require separate authorization."
+  ],
+  "commit": "86625d2480fffb73110b0d9d624747918dfc5a78",
+  "branch": "chore/rc1-local-ci",
+  "dirty": false,
+  "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "lockfiles": {
+    "package-lock.json": "36ddd33bbc48b8e65de648d33ab05c2dfe19f26bf0930ddff938bf40d192ebe3",
+    "dna/video_catalogue/Cargo.lock": "919ef67613957b01ecf3e9201b4071f7efc9706d529ab912e7982a04c4aeec8e"
+  },
+  "sourceSha256": "18e262d19aa2fec0628098594916fc9863faef9a6892c48ca6dc04b1004d7d85",
+  "isolation": {
+    "hostServicePortsAvailable": [
+      5173,
+      4785,
+      4480,
+      65000,
+      65001
+    ],
+    "type": "unprivileged-user-network-pid-namespace",
+    "network": "net:[4026533577]",
+    "interfaces": [
+      "lo"
+    ],
+    "externalRoutes": 0,
+    "temporaryHome": true,
+    "trackedSourceSnapshot": true
+  },
+  "expectedSteps": 7,
+  "finishedAt": "2026-11-09T18:01:40.706Z"
+}
