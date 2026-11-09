@@ -31,4 +31,4 @@ Auth JSON contains private signing keys, tokens and capability secrets: keep out
 
 Host mutation is deliberately manual. Follow SPRINT-06-SECURITY-CLOSURE.md exactly for audits, offline config backup/hardening, same-agent exact-grant rotation and hash-verified recoverable synthetic-upload cleanup. Run read-only audits first; apply only after explicit host authorization. Do not substitute user media IDs or reuse the production sandbox. Review #21 before executing any --apply command.
 
-Real-agent security acceptance is explicitly opt-in: `npm run catalogue:acceptance:isolated`. See [acceptance and migration proposal](release/rc-sprint1-holochain-acceptance.md) for isolation, tool requirements and the current startup gate. It never uses the existing Sprint 6 sandbox.
+Real-agent security acceptance is explicitly opt-in: `npm run catalogue:acceptance:isolated`. See [acceptance and migration proposal](release/rc-sprint1-holochain-acceptance.md) for isolation, tool requirements and actual acceptance results. It never uses the existing Sprint 6 sandbox.

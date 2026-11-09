@@ -7,7 +7,7 @@ import { AdminWebsocket, AppWebsocket, CellType, encodeHashToBase64 } from '@hol
 import { promises as fs } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { syntheticCatalogueProposal } from './catalogue-test-fixtures.mjs';
-import { assertOfflineCatalogueTestNetwork } from './catalogue-test-network.mjs';
+import { assertOfflineCatalogueTestNetwork, assertIsolatedCatalogueTestNamespace } from './catalogue-test-network.mjs';
 
 const ORIGIN='http://127.0.0.1:5173';
 const settings={};let acknowledged=false;
@@ -26,6 +26,7 @@ if(!acknowledged||!Number.isInteger(ADMIN)||!Number.isInteger(APP)||
   throw Error('Explicit throwaway mem-network acknowledgement, unique non-project ports, sandbox and hApp required.');
 }
 
+assertIsolatedCatalogueTestNamespace();
 let admin,appA,appB;
 try{
   const roots=(await fs.readFile(join(resolve(settings['--sandbox']),'.hc'),'utf8'))

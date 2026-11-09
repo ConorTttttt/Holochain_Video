@@ -81,7 +81,7 @@ async function parent() {
     if(acceptance) args=acceptanceSandboxArgs({temp,source,env,registry,npmCache:cache});
     console.log(`Local CI ${report.mode}: ${report.commit.slice(0,12)}\nReport: ${output}`);
     const code = await new Promise(resolveExit => {
-      const child = spawn(acceptance?'bwrap':'unshare',args,{cwd:source,env,stdio:['ignore','pipe','pipe']});
+      const child = spawn('unshare',args,{cwd:source,env,stdio:['ignore','pipe','pipe']});
       const onSignal = () => child.kill('SIGTERM');
       process.once('SIGINT',onSignal); process.once('SIGTERM',onSignal);
       // Namespace setup diagnostics only; worker logs contain synthetic tests.
@@ -133,7 +133,7 @@ async function worker() {
       const child=spawn(command,args,{cwd:root,env:{...process.env,...extraEnv},stdio:['ignore','pipe','pipe'],detached:true});
       const kill = signal => {try {process.kill(-child.pid,signal);} catch {}};
       const timer=setTimeout(()=>{timedOut=true;kill('SIGKILL');},30*60*1000);
-      child.stdout.on('data',d=>{output+=d;});child.stderr.on('data',d=>{output+=d;});
+      child.stdout.on('data',d=>{output+=d;if(acceptance)process.stdout.write(d);});child.stderr.on('data',d=>{output+=d;});
       child.once('error',e=>{output+=e.code || 'spawn failed';});
       child.once('close',code=>{clearTimeout(timer);kill('SIGKILL');resolveExit(code??1);});
     });
@@ -156,7 +156,8 @@ async function worker() {
       const server=createServer();server.once('error',fail);
       server.listen(port,'127.0.0.1',()=>server.close(ok));
     });
-    report.isolation={filesystem:acceptance?'minimal-bubblewrap-root-tools-and-temp-only':'trusted-source-temporary-home',hostServicePortsAvailable:ports,type:'unprivileged-user-network-pid-namespace',network:net,interfaces:['lo'],externalRoutes:0,temporaryHome:true,trackedSourceSnapshot:true};save();
+    if(acceptance && !/^CapEff:\s+0*400$/m.test(readFileSync('/proc/self/status','utf8'))) throw new Error('Acceptance sandbox must retain only namespace NET_BIND_SERVICE capability');
+    report.isolation={namespaceCapabilities:acceptance?['NET_BIND_SERVICE']:undefined,filesystem:acceptance?'minimal-mount-namespace-root-tools-and-temp-only':'trusted-source-temporary-home',hostServicePortsAvailable:ports,type:'unprivileged-user-network-pid-namespace',network:net,interfaces:['lo'],externalRoutes:0,temporaryHome:true,trackedSourceSnapshot:true};save();
     report.versions.npm=capture('npm',['--version']);
     report.versions.rust=capture('rustc',['--version']);
     report.versions.cargo=capture('cargo',['--version']);

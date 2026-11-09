@@ -2,6 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, cpSync, realpathSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { createConnection, createServer } from 'node:net';
 import { createHash, randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import { AdminWebsocket, AppWebsocket, CellType, encodeHashToBase64 as b64,
   getSigningCredentials, setSigningCredentials } from '@holochain/client';
 import { syntheticCatalogueProposal } from '../catalogue-test-fixtures.mjs';
 import { catalogueGrantScope } from '../catalogue-grant-scope.mjs';
-import { assertOfflineCatalogueTestNetwork } from '../catalogue-test-network.mjs';
+import { assertOfflineCatalogueTestNetwork, assertIsolatedCatalogueTestNamespace } from '../catalogue-test-network.mjs';
 import { findOldGrant } from '../rotate-catalogue-grant.mjs';
 import { scrubConductorText } from '../../src/core/catalogue-connection.js';
 import { SPRINT6_REVISION } from './isolation.mjs';
@@ -52,6 +53,7 @@ async function reject(id,layer,fn,pattern){
 const probeFunctions={type:'listed',value:['raw_proposal','raw_review','raw_review_link','raw_update_review','raw_delete_entry','raw_record'].map(n=>['authority_probe',n])};
 const normalScope=scope=>{assert.equal(scope.type,'listed');return scope.value.map(p=>p.join('::')).sort();};
 async function provision(admin,appId,agent,happ,reviewer){
+  verifyNamespace();
   const info=await admin.installApp({installed_app_id:appId,agent_key:agent,source:{type:'path',value:happ}});
   await admin.enableApp({installed_app_id:appId});
   const cell=info.cell_info.video_catalogue.find(x=>x.type===CellType.Provisioned).value.cell_id;
@@ -68,6 +70,7 @@ async function provision(admin,appId,agent,happ,reviewer){
   return {admin,appId,agent,cell,app,credentials,probe,productionGrant};
 }
 function call(u,fn,payload=null,probe=false,credentials=probe?u.probe:u.credentials){
+  verifyNamespace();
   setSigningCredentials(u.cell,credentials);
   return u.app.callZome({cell_id:u.cell,zome_name:probe?'authority_probe':'video_catalogue',fn_name:fn,provenance:u.agent,payload},20000);
 }
@@ -76,11 +79,13 @@ async function peers(){
   for(const admin of admins)await admin.addAgentInfo({agent_infos:records});
 }
 async function eventually(fn,accept){
-  for(let i=0;i<30;i++){
-    await peers();
+  const deadline=Date.now()+60000;let attempts=0;
+  while(Date.now()<deadline){
+    attempts++;await peers();
     const result=await fn();
+    report.consistency={stage,attempts,lastResultCount:Array.isArray(result)?result.length:result?1:0};save();
     if(accept(result))return result;
-    await pause(300);
+    await pause(500);
   }
   throw Error('cross_conductor_consistency_timeout');
 }
@@ -100,6 +105,7 @@ function pack(name,wasms,reviewers,probe=false){
   return {hash,happ:join(dir,'video_catalogue.happ')};
 }
 function build(manifest,label){
+  console.log('BUILD '+label);
   exec('cargo',['build','--locked','--offline','--manifest-path',manifest,'--release','--target','wasm32-unknown-unknown'],{env:{...process.env,RUSTFLAGS:wasmflags}});
   const dest=join(temp,'wasm',label);mkdirSync(dest,{recursive:true});
   const out={};for(const [key,name] of [['integrity','video_catalogue_integrity'],['coordinator','video_catalogue'],['probe','catalogue_authority_probe']]){
@@ -108,7 +114,22 @@ function build(manifest,label){
   }
   return out;
 }
+const verifyNamespace=assertIsolatedCatalogueTestNamespace;
+async function startLocalRelay(){
+  verifyNamespace();
+  await new Promise((ok,fail)=>{const server=createServer();server.once('error',e=>fail(Error('namespace_port9_bind_'+e.code)));server.listen(9,'127.0.0.1',()=>server.close(ok));});
+  report.versions.bootstrapRelay=exec('kitsune2-bootstrap-srv',['--version']).trim();
+  const child=spawn('kitsune2-bootstrap-srv',['--listen','127.0.0.1:9','--quic-bind-addr','127.0.0.1:7842'],
+    {cwd:temp,env:{...process.env,RUST_LOG:'info'},stdio:['ignore','pipe','pipe']});
+  processes.push(child);let relayLog='';for(const stream of [child.stdout,child.stderr])stream.on('data',d=>{relayLog=(relayLog+d).slice(0,4000);});
+  for(let i=0;i<80;i++){
+    if(child.exitCode!==null)throw Error('disposable_loopback_relay_exited');
+    try{await new Promise((ok,fail)=>{const socket=createConnection({host:'127.0.0.1',port:9});socket.setTimeout(300,()=>{socket.destroy();fail(Error('relay_wait'));});socket.once('connect',()=>{socket.destroy();ok();});socket.once('error',fail);});report.localRelay={endpoint:'http://127.0.0.1:9/',quic:'127.0.0.1:7842',ownedProcess:true};save();console.log('READY namespace-local-bootstrap-relay');return;}catch{await pause(100);}
+  }
+  throw Error('disposable_loopback_relay_not_ready:'+scrubConductorText(relayLog));
+}
 async function startConductor(index){
+  verifyNamespace();
   const dir=join(temp,'conductor-'+index);mkdirSync(dir);
   exec('hc',['sandbox','--piped','create','--in-process-lair','--root',dir,'--directories','cell','network','mem'],{cwd:dir,input:'synthetic-disposable-passphrase\n'});
   const directories=readFileSync(join(dir,'.hc'),'utf8').trim().split(/\r?\n/);
@@ -122,6 +143,8 @@ async function startConductor(index){
   const adminPort=65200+index*10,appPort=adminPort+1;
   yaml=yaml.replace(/^(\s+port:)\s*\d+\s*$/m,'$1 '+adminPort);
   yaml=yaml.replace(/allowed_origins:.*$/gm,'allowed_origins: '+JSON.stringify(ORIGIN));
+  // Owner-approved exception: only this exact scalar flag; endpoints unchanged.
+  yaml=yaml.replace(/^  advanced:[ \t]*(?:~|null)[ \t]*$/m,'  advanced: {irohTransport: {relayAllowPlainText: true}}');
   assertOfflineCatalogueTestNetwork(yaml);writeFileSync(config,yaml,{mode:0o600});
   const child=spawn('holochain',['--piped','--config-path',config],{cwd:dir,env:{...process.env,RUST_LOG:'error'},stdio:['pipe','pipe','pipe']});
   processes.push(child);child.stdin.end('synthetic-disposable-passphrase\n');
@@ -138,14 +161,15 @@ async function startConductor(index){
   assert.deepEqual(await admin.listApps({}),[]);assert.deepEqual(await admin.listAppInterfaces(),[]);
   assert.ok(child.pid>1); // Child was created by this sandbox-owned worker.
   await admin.attachAppInterface({port:appPort,allowed_origins:ORIGIN});admins.push(admin);
-  report.conductors=(report.conductors||0)+1;save();return admin;
+  report.conductors=(report.conductors||0)+1;save();console.log('READY isolated-conductor-'+index);return admin;
 }
 try{
-  assert.equal(process.env.CI,'1');assert.ok(outer.isolation.filesystem.includes('bubblewrap'));
+  assert.equal(process.env.CI,'1');assert.ok(outer.isolation.filesystem==='minimal-mount-namespace-root-tools-and-temp-only');
   assert.equal(exec('ip',['route','show']).trim(),'');assert.equal(exec('ip',['-j','link','show']).includes('eth0'),false);
   // Minimal filesystem must not expose host account/private-data directories.
   assert.equal(existsSync('/home/sf/.local/share/holochain-video'),false);
   report.versions.holochain=exec('holochain',['--version']).trim();assert.match(report.versions.holochain,/^holochain 0\.7\.0$/);
+  stage='start-local-relay';await startLocalRelay();
   stage='start-conductors';for(let i=0;i<3;i++)await startConductor(i);
   stage='build-production';const production=build('dna/video_catalogue/Cargo.toml','production');
   stage='build-probe';const probe=build('tests/authority-probe/Cargo.toml','probe');production.probe=probe.probe;
@@ -155,9 +179,9 @@ try{
   report.dna={sprint6Revision:SPRINT6_REVISION,sprint6:old.hash,empty:empty.hash,productionIntegrityWasmSha256:hashFile(production.integrity),probePreservesProductionDnaHash:true};save();
   const agents=await Promise.all(admins.map(a=>a.generateAgentPubKey()));report.agents=agents.map((key,i)=>({name:['Alice','Bob','Charlie'][i],publicKey:b64(key)}));
   assert.equal(new Set(agents.map(b64)).size,3);
-  const configA=[];for(let i=0;i<3;i++)configA.push(await provision(admins[i],'empty',agents[i],emptyProbe.happ,true));
+  stage='provision-empty-governance';const configA=[];for(let i=0;i<3;i++)configA.push(await provision(admins[i],'empty',agents[i],emptyProbe.happ,true));
   const [alice0,bob0,charlie0]=configA;
-  const emptyHash=await call(alice0,'submit_video_proposal',proposalInput('empty'));
+  stage='empty-governance-peer-discovery';const emptyHash=await call(alice0,'submit_video_proposal',proposalInput('empty'));
   await eventually(()=>call(bob0,'get_video_proposal',emptyHash),v=>!!v);
   for(const u of configA){
     const name=report.agents.find(a=>a.publicKey===b64(u.agent)).name;
@@ -178,6 +202,7 @@ try{
     aliceHash=await call(alice,'submit_video_proposal',proposalInput('Alice',{publisher:b64(bob.agent),status:'approved',rights_verified:true,publicly_playable:true}));
     bobHash=await call(bob,'submit_video_proposal',proposalInput('Bob',{publisher:b64(alice.agent),status:'approved',rights_verified:true,publicly_playable:true}));
     for(const [u,hash] of [[alice,aliceHash],[bob,bobHash]]){
+      const record=await call(u,'raw_record',hash,true);assert.equal(b64(record.signed_action.hashed.content.header.author),b64(u.agent));assert.equal(record.signed_action.signature.length,64);
       const p=await call(u,'get_video_proposal',hash);assert.equal(p.proposal.publisher,b64(u.agent));assert.equal(p.proposal.status,'awaiting_review');assert.equal(p.proposal.rights_verified,false);assert.equal(p.proposal.publicly_playable,false);
     }
   });
@@ -211,10 +236,13 @@ try{
     second=await call(bob,'submit_rights_review',{...reviewInput(aliceHash),finding:'rejected',reason_code:'missing_rights'});
     assert.notEqual(b64(first),b64(second));
   });
+  await check('bob-retrieves-own-two-findings','coordinator',async()=>assert.equal((await call(bob,'get_rights_reviews',aliceHash)).length,2));
+  stage='cross-conductor-review-consistency';
   const found=await eventually(()=>call(alice,'get_rights_reviews',aliceHash),v=>v.length===2);
   await check('independent-conductor-retrieves-attributed-findings','peer-read',async()=>{
     assert.deepEqual(found.map(x=>x.review.finding).sort(),['evidence_checked','rejected']);
     for(const r of found){assert.equal(r.review.reviewer,b64(bob.agent));assert.equal(b64(r.review.proposal_hash),b64(aliceHash));assert.equal(r.review.grants_playback,false);assert.equal(r.review.grants_export,false);}
+    for(const hash of [first,second]){const record=await call(alice,'raw_record',hash,true);assert.equal(b64(record.signed_action.hashed.content.header.author),b64(bob.agent));assert.equal(record.signed_action.signature.length,64);}
     report.syntheticRecords={proposal:b64(aliceHash),reviews:[b64(first),b64(second)]};
   });
   for(const [name,fields,pattern] of [
@@ -233,13 +261,53 @@ try{
   await reject('reviewer-grant-cannot-call-test-coordinator','capability',()=>call(bob,'raw_review',reviewEntry(bob,aliceHash),true,bob.credentials),/zome_call_unauthorized|BadCapGrant|not authorized/i);
   await reject('missing-grant-denied','capability',()=>call(bob,'my_agent_key',null,false,{...bob.credentials,capSecret:undefined}),/zome_call_unauthorized|BadCapGrant|not authorized/i);
   await reject('invalid-grant-denied','capability',()=>call(bob,'my_agent_key',null,false,{...bob.credentials,capSecret:new Uint8Array(randomBytes(64))}),/zome_call_unauthorized|BadCapGrant|not authorized/i);
+  const revokedCredentials=bob.credentials;
+  stage='revoke-disposable-grant';
   await bob.admin.revokeZomeCallCapability({cell_id:bob.cell,action_hash:bob.productionGrant.action_hash});
-  await reject('revoked-disposable-grant-denied','capability',()=>call(bob,'my_agent_key'),/zome_call_unauthorized|BadCapGrant|not authorized/i);
+  await check('disposable-grant-revocation-acknowledged','capability',async()=>{
+    const groups=await bob.admin.listCapabilityGrants({installed_app_id:bob.appId,include_revoked:true});
+    const grant=groups.flatMap(([,entries])=>entries).find(g=>b64(g.action_hash)===b64(bob.productionGrant.action_hash));
+    assert.ok(grant?.revoked_at!=null);
+  });
+  await check('replacement-disposable-reviewer-grant-valid','capability',async()=>{
+    await bob.admin.authorizeSigningCredentials(bob.cell,catalogueGrantScope(true));
+    const fresh=getSigningCredentials(bob.cell);assert.notEqual(b64(fresh.signingKey),b64(bob.credentials.signingKey));
+    const grant=findOldGrant(await bob.admin.listCapabilityGrants({installed_app_id:bob.appId,include_revoked:true}),bob.cell,fresh);
+    assert.deepEqual(normalScope(grant.cap_grant.functions),normalScope(catalogueGrantScope(true)));
+    bob.credentials=fresh;assert.equal(b64(await call(bob,'my_agent_key')),b64(bob.agent));
+  });
+  await reject('rotated-reviewer-scope-still-denies-self-review','coordinator',()=>call(bob,'submit_rights_review',reviewInput(bobHash)),/Cannot review own proposal/);
   await check('findings-never-authorise-publication','peer-read',async()=>{
     const p=await call(alice,'get_video_proposal',aliceHash);assert.equal(p.proposal.publicly_playable,false);assert.equal(p.proposal.rights_verified,false);assert.equal(p.proposal.status,'awaiting_review');assert.equal((await call(alice,'get_rights_reviews',aliceHash)).length,2);
   });
+  // Administrative acknowledgement precedes asynchronous integration in 0.7.
+  // Bound that interval and record successful calls during it; never treat a
+  // timeout or transport error as evidence that revocation took effect.
+  await check('revoked-disposable-grant-denied','capability',async()=>{
+    const started=Date.now();let acceptedBeforeIntegration=0;let denied=false;
+    while(Date.now()-started<15000){
+      try{await call(bob,'my_agent_key',null,false,revokedCredentials);acceptedBeforeIntegration++;}
+      catch(error){
+        assert.match(String(error.message),/zome_call_unauthorized|BadCapGrant|not authorized/i);
+        assert.doesNotMatch(String(error.message),/ECONNREFUSED|timed out|WebsocketClosed/);
+        denied=true;break;
+      }
+      await pause(250);
+    }
+    report.revocation={acceptedBeforeIntegration,elapsedMs:Date.now()-started,denied};
+    const dump=await bob.admin.dumpFullState({cell_id:bob.cell});
+    report.revocation.lifecycleCounts=Object.fromEntries(['validation_limbo','integration_limbo','integrated'].map(k=>[k,dump.integration_dump[k].length]));
+    report.revocation.sourceDeleteActions=dump.source_chain_dump.records.filter(r=>r.action.type==='Delete'||r.action.data?.type==='Delete').length;
+    const listed=await bob.admin.listCapabilityGrants({installed_app_id:bob.appId,include_revoked:false});
+    report.revocation.oldGrantStillListedActive=listed.flatMap(([,entries])=>entries).some(g=>b64(g.action_hash)===b64(bob.productionGrant.action_hash));
+    save();
+    assert.ok(denied,'revoked credential must stop working within 15 seconds');
+    for(let i=0;i<3;i++){
+      await assert.rejects(()=>call(bob,'my_agent_key',null,false,revokedCredentials),/zome_call_unauthorized|BadCapGrant|not authorized/i);
+    }
+  });
   report.status='PASS';
-}catch(error){report.error={stage,diagnostic:stage==='start-conductors'?error.message.replaceAll(temp,'<temporary>').slice(0,1200):undefined,code:String(error.message).startsWith('tool_failed:')?error.message:'acceptance_failed'};console.log('FAIL '+stage);process.exitCode=1;}
+}catch(error){report.error={stage,diagnostic:stage==='start-conductors'?error.message.replaceAll(temp,'<temporary>').slice(0,1200):scrubConductorText(error.message).replaceAll(root,'<source>').replaceAll(temp,'<temporary>'),code:String(error.message).startsWith('tool_failed:')?error.message:'acceptance_failed'};console.log('FAIL '+stage);process.exitCode=1;}
 finally{
   for(const app of sockets)try{await Promise.race([app.client.close(),pause(1500)]);}catch{}
   for(const admin of admins)try{await Promise.race([admin.client.close(),pause(1500)]);}catch{}

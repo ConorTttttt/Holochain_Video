@@ -12,14 +12,9 @@ export function historicalSource(root,source) {
   writeFileSync(join(source,'acceptance-sprint6/Cargo.lock'),readFileSync(join(root,'dna/video_catalogue/Cargo.lock')));
 }
 export function acceptanceSandboxArgs({temp,source,env,registry,npmCache}) {
-  const args=['--unshare-user','--unshare-pid','--unshare-net','--unshare-ipc','--die-with-parent','--new-session','--as-pid-1'];
-  for(const path of ['/usr','/bin','/sbin','/lib','/lib64','/etc/alternatives']) if(existsSync(path)) args.push('--ro-bind',path,path);
-  args.push('--proc','/proc','--dev','/dev','--tmpfs','/tmp','--bind',temp,temp);
-  // Deliberately expose tools/cache data only, not /home, /mnt or host /tmp.
-  for(const path of [dirname(dirname(process.execPath)),env.RUSTUP_HOME,dirname(spawnSync('sh',['-c','command -v rustup'],{encoding:'utf8'}).stdout.trim()),registry,join(npmCache,'_cacache')]) {
-    if(!path || !existsSync(path))throw Error('Prepared tool/cache path unavailable');
-    args.push('--ro-bind',path,path);
-  }
-  args.push('--chdir',source,process.execPath,join(source,'scripts/local-ci.mjs'),'--isolated-worker','--catalogue-acceptance');
-  return args;
+  const tools=[dirname(dirname(process.execPath)),env.RUSTUP_HOME,
+    dirname(spawnSync('sh',['-c','command -v rustup'],{encoding:'utf8'}).stdout.trim()),registry,join(npmCache,'_cacache')];
+  for(const path of tools)if(!path||!existsSync(path))throw Error('Prepared tool/cache path unavailable');
+  return ['--user','--map-root-user','--mount','--net','--pid','--fork','--kill-child=KILL',
+    '/bin/bash',join(source,'scripts/catalogue-acceptance/enter-sandbox.sh'),temp,source,process.execPath,...tools];
 }
