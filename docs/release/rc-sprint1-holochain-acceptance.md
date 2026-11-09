@@ -55,3 +55,22 @@ Rollback means returning the application to its previous, intact cell/bundle and
 ## Remaining gates
 
 Real-agent publisher/reviewer/integrity/grant cases remain unexecuted until the relay configuration conflict is resolved. #20 and #22 must remain open until actual passing evidence covers all their conditions. The full 17-stage ordinary local CI remains mandatory and is run separately; it is not weakened or replaced by the new opt-in command. Issue #21 host hardening/rotation/cleanup remains separate and no --apply operation is invoked.
+
+## Recorded results
+
+- Clean implementation commit for final startup attempt: `17a30ea94e61` (full SHA in [acceptance JSON](evidence/holochain-authority/acceptance.json)).
+- Real-agent command: **FAIL**, blocked at start-conductors by Disallowed plaintext relay URL. Agent count **0**, security cases executed **0**, no app installation or DHT writes. Implemented publisher/reviewer/grant/mutation scenarios are **NOT RUN**, not passing/skipped successes.
+- Ordinary local CI at `0c3ec63ee153`: **PASS 17/17 stages**; 95 units, 24 catalogue, 8 reviewer, 4 viewer, 31 browser, 11 MoQ, 2 upload UI, fixture/VOD 1 each, creator/ingest 5 each, runner 3, Rust 4 and both release WASM zomes. Two pre-existing live-conductor opt-ins remain manual. [Machine report](evidence/holochain-authority/local-ci.json).
+- [Orchestration result](evidence/holochain-authority/orchestration.json), [acceptance summary](evidence/holochain-authority/acceptance-summary.md), and [host safety](evidence/holochain-authority/host-safety.json).
+- Tool versions: Holochain 0.7.0, Rust 1.99.0, Node 22.23.4; exact versions and OS are in the JSON.
+- Safety verification: 61 existing upload/auth file/directory metadata entries unchanged, seven checked host listener processes unchanged, no private file contents read for verification. All owned temporary conductor roots were cleaned up by the parent namespace lifecycle.
+
+Reference build comparison from a recorded debugging attempt (not final acceptance and not deployed-user hashes):
+
+| Artifact | Measured DNA hash |
+| --- | --- |
+| Original Sprint 6 reference | `uhC0k3ezthDUCxddclzT4kX_AzSq0T6QnFGBkTaPHLc97n1MId6mJ` |
+| Consolidated empty-governance reference | `uhC0kI_CLf9FK07L4p775WI6wv6rfWMYsQ3GMetnE9d89b5gAwSZ1` |
+| Configured reviewer network | NOT BUILT — no reviewer identity installed |
+
+[Reference build provenance](evidence/holochain-authority/reference-dna-build.json) records the actual integrity WASM checksum, tool versions and source hash. Production/probe bundles had identical DNA hashes within that build. Temporary source paths affected those debugging-build hashes; the final harness remaps its temporary build prefix to `/build` for future comparisons. These numbers must not be substituted for an audit of an existing deployed bundle.

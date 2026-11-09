@@ -1,0 +1,27 @@
+{
+  "status": "REFERENCE_BUILD_ONLY",
+  "acceptancePassed": false,
+  "sourceSha256": "477a2d3d7690bd622a129cb7b380d33af410d2fdf3aae7af187d0ea9d7e77094",
+  "versions": {
+    "node": "v22.23.4",
+    "npm": "10.9.9",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "rustTargets": [
+      "wasm32-unknown-unknown",
+      "x86_64-pc-windows-gnu",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
+    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers",
+    "holochain": "holochain 0.7.0"
+  },
+  "dna": {
+    "sprint6Revision": "a018f085c3f3db48faf07c3fb53f85a523d27b3f",
+    "sprint6": "uhC0k3ezthDUCxddclzT4kX_AzSq0T6QnFGBkTaPHLc97n1MId6mJ",
+    "empty": "uhC0kI_CLf9FK07L4p775WI6wv6rfWMYsQ3GMetnE9d89b5gAwSZ1",
+    "productionIntegrityWasmSha256": "7a2c3f33a9116023d82d2a02a9048c2a80075b40a825c0a431a593f3d6a42d83",
+    "probePreservesProductionDnaHash": true
+  },
+  "note": "Measured during a startup-debugging run before build-path remapping was introduced. Not the user deployed DNA hash; final configured reviewer hash unavailable because no agent was installed."
+}
