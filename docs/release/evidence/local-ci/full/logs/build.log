@@ -1,0 +1,18 @@
+
+> holochain-video@0.6.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1658 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.86 kB │ gzip:   0.48 kB
+dist/assets/index-BZvKvUw-.css    107.35 kB │ gzip:  15.54 kB
+dist/assets/index-Iz8R7JXW.js   1,807.68 kB │ gzip: 566.20 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.08s

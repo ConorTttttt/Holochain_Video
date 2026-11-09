@@ -1,0 +1,44 @@
+
+> holochain-video@0.6.0 test:ingest
+> node --test tests/ingest-server.test.mjs
+
+TAP version 13
+# Subtest: rejects cross-origin and missing-origin writes
+ok 1 - rejects cross-origin and missing-origin writes
+  ---
+  duration_ms: 116.787253
+  type: 'test'
+  ...
+# Subtest: invalid licence metadata and oversized uploads cannot be created
+ok 2 - invalid licence metadata and oversized uploads cannot be created
+  ---
+  duration_ms: 10.100785
+  type: 'test'
+  ...
+# Subtest: resumes exact bytes after interruption and service restart, then quarantines with SHA-256
+ok 3 - resumes exact bytes after interruption and service restart, then quarantines with SHA-256
+  ---
+  duration_ms: 167.287696
+  type: 'test'
+  ...
+# Subtest: refuses storage inside the Vite root including symlink aliases
+ok 4 - refuses storage inside the Vite root including symlink aliases
+  ---
+  duration_ms: 145.842113
+  type: 'test'
+  ...
+# Subtest: does not serve uploaded media bytes through the receipt endpoint
+ok 5 - does not serve uploaded media bytes through the receipt endpoint
+  ---
+  duration_ms: 3.570902
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3508.267988

@@ -1,0 +1,38 @@
+
+> holochain-video@0.6.0 test:viewer
+> node --test tests/viewer-catalogue.test.mjs
+
+TAP version 13
+# Subtest: demo collection is local, finite, labelled and has no approved creator media
+ok 1 - demo collection is local, finite, labelled and has no approved creator media
+  ---
+  duration_ms: 0.967474
+  type: 'test'
+  ...
+# Subtest: a fake Holochain reviewed proposal or cloned fixture cannot become playable
+ok 2 - a fake Holochain reviewed proposal or cloned fixture cannot become playable
+  ---
+  duration_ms: 0.119004
+  type: 'test'
+  ...
+# Subtest: category and search filters handle no matches and reject unrecognised filters
+ok 3 - category and search filters handle no matches and reject unrecognised filters
+  ---
+  duration_ms: 1.079337
+  type: 'test'
+  ...
+# Subtest: only known viewer routes resolve; hash cannot request an arbitrary URL or upload
+ok 4 - only known viewer routes resolve; hash cannot request an arbitrary URL or upload
+  ---
+  duration_ms: 0.820322
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48.330265

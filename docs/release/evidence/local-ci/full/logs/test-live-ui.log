@@ -1,0 +1,27 @@
+
+> holochain-video@0.6.0 test:live-ui
+> playwright test --config playwright.moq.config.mjs --reporter=list
+
+[WebServer] (node:1982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2010) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 11 tests using 1 worker
+
+(node:2038) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/e2e-live/errors.spec.mjs:17:1 › private-session denial shows an accessible access-denied alert and no video evidence (1.3s)
+  ✓   2 [chromium] › tests/e2e-live/errors.spec.mjs:33:1 › unreachable publisher shows the unavailable message without internal detail (758ms)
+  ✓   3 [chromium] › tests/e2e-live/errors.spec.mjs:44:1 › starting a new watch clears the previous error immediately (1.3s)
+MOCK tab-close -> stop received after 5 ms
+  ✓   4 [chromium] › tests/e2e-live/lifecycle.spec.mjs:17:1 › closing the tab sends one authorised stop that the service receives promptly (440ms)
+  ✓   5 [chromium] › tests/e2e-live/lifecycle.spec.mjs:31:1 › navigating away (reload) stops the watch once, and Leave afterwards is not a duplicate (597ms)
+  ✓   6 [chromium] › tests/e2e-live/lifecycle.spec.mjs:39:1 › hiding the tab (visibility change) does not stop the watch (2.0s)
+  ✓   7 [chromium] › tests/e2e-live/live.spec.mjs:7:1 › MOCK service is discoverable, watch starts with websocket, leave ends it (492ms)
+  ✓   8 [chromium] › tests/e2e-live/live.spec.mjs:52:1 › forwards trusted requests (incl. Authorization) and rejects cross-origin POST to control surface (11ms)
+  ✓   9 [chromium] › tests/e2e-live/live.spec.mjs:64:1 › the Rust service authorises the stop: no token, wrong token, unknown watch and the removed unscoped route (26ms)
+  ✓  10 [chromium] › tests/e2e-live/live.spec.mjs:81:1 › a late stop for an older watch never ends a newer watch (21ms)
+  ✓  11 [chromium] › tests/e2e-live/live.spec.mjs:96:1 › the bridge keeps no ownership state: a bridge restart cannot orphan the token (10ms)
+
+  11 passed (8.2s)

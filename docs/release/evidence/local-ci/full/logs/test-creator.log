@@ -1,0 +1,44 @@
+
+> holochain-video@0.6.0 test:creator
+> node --test tests/creator-prepare.test.mjs
+
+TAP version 13
+# Subtest: prepares an unpublished HLS package with a poster, source checksum and local catalogue
+ok 1 - prepares an unpublished HLS package with a poster, source checksum and local catalogue
+  ---
+  duration_ms: 599.263537
+  type: 'test'
+  ...
+# Subtest: refuses to overwrite a creator package
+ok 2 - refuses to overwrite a creator package
+  ---
+  duration_ms: 64.164578
+  type: 'test'
+  ...
+# Subtest: refuses output inside publicly served assets
+ok 3 - refuses output inside publicly served assets
+  ---
+  duration_ms: 28.254947
+  type: 'test'
+  ...
+# Subtest: refuses output through symlink into the publicly served directory
+ok 4 - refuses output through symlink into the publicly served directory
+  ---
+  duration_ms: 68.633393
+  type: 'test'
+  ...
+# Subtest: refuses malformed/licence-unconfirmed rights before creating an output
+ok 5 - refuses malformed/licence-unconfirmed rights before creating an output
+  ---
+  duration_ms: 27.696671
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 837.911842

@@ -1,0 +1,171 @@
+{
+  "schema": "holochain-video.local-ci.v1",
+  "runId": "2026-11-09T17-57-04-821Z-1140103",
+  "mode": "quick",
+  "startedAt": "2026-11-09T17:57:04.821Z",
+  "status": "FAIL",
+  "complete": true,
+  "os": {
+    "platform": "linux",
+    "release": "7.0.0-38-generic",
+    "arch": "x64"
+  },
+  "versions": {
+    "node": "v22.23.4",
+    "npm": "10.9.9",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
+    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers"
+  },
+  "steps": [
+    {
+      "id": "dependencies",
+      "command": "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "status": "PASS",
+      "startedAt": "2026-11-09T17:57:05.114Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T17:57:06.914Z",
+      "log": "logs/dependencies.log",
+      "counts": null
+    },
+    {
+      "id": "test-local-ci",
+      "command": "npm run test:local-ci",
+      "status": "FAIL",
+      "startedAt": "2026-11-09T17:57:06.914Z",
+      "expectedSkips": 0,
+      "exitCode": 1,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T17:57:07.077Z",
+      "log": "logs/test-local-ci.log",
+      "counts": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test",
+      "command": "npm run test",
+      "status": "PASS",
+      "startedAt": "2026-11-09T17:57:07.077Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T17:57:07.635Z",
+      "log": "logs/test.log",
+      "counts": {
+        "total": 95,
+        "passed": 95,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-catalogue",
+      "command": "npm run test:catalogue",
+      "status": "PASS",
+      "startedAt": "2026-11-09T17:57:07.635Z",
+      "expectedSkips": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T17:57:08.187Z",
+      "log": "logs/test-catalogue.log",
+      "counts": {
+        "total": 25,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 1,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-review",
+      "command": "npm run test:review",
+      "status": "PASS",
+      "startedAt": "2026-11-09T17:57:08.188Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T17:57:08.343Z",
+      "log": "logs/test-review.log",
+      "counts": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "test-viewer",
+      "command": "npm run test:viewer",
+      "status": "PASS",
+      "startedAt": "2026-11-09T17:57:08.343Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T17:57:08.491Z",
+      "log": "logs/test-viewer.log",
+      "counts": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "id": "build",
+      "command": "npm run build",
+      "status": "PASS",
+      "startedAt": "2026-11-09T17:57:08.491Z",
+      "expectedSkips": 0,
+      "exitCode": 0,
+      "timedOut": false,
+      "finishedAt": "2026-11-09T17:57:14.069Z",
+      "log": "logs/build.log",
+      "counts": null
+    }
+  ],
+  "manualExclusions": [
+    "Real-conductor catalogue authentication test (tests/catalogue-live.test.mjs)",
+    "Real-conductor browser test (tests/e2e/catalogue-live.spec.mjs)",
+    "Two-agent DHT, host security mutation and platform acceptance require separate authorization."
+  ],
+  "commit": "9d752df17996d3238c8d06e39552d9eb3e01cced",
+  "branch": "chore/rc1-local-ci",
+  "dirty": true,
+  "sourceDiffSha256": "eb272f098c97d05e2f1785e4b08c05ce1084486a1a0c682437cd7be7e5849cbd",
+  "lockfiles": {
+    "package-lock.json": "36ddd33bbc48b8e65de648d33ab05c2dfe19f26bf0930ddff938bf40d192ebe3",
+    "dna/video_catalogue/Cargo.lock": "919ef67613957b01ecf3e9201b4071f7efc9706d529ab912e7982a04c4aeec8e"
+  },
+  "sourceSha256": "1764e5b0411904147d6cb147d8858516a8d6f7ae9df5e280d4c39c95f6b9e537",
+  "isolation": {
+    "hostServicePortsAvailable": [
+      5173,
+      4785,
+      4480,
+      65000,
+      65001
+    ],
+    "type": "unprivileged-user-network-pid-namespace",
+    "network": "net:[4026533522]",
+    "interfaces": [
+      "lo"
+    ],
+    "externalRoutes": 0,
+    "temporaryHome": true,
+    "trackedSourceSnapshot": true
+  },
+  "expectedSteps": 7,
+  "finishedAt": "2026-11-09T17:57:14.069Z",
+  "error": "Isolation or worker failed; no required checks may be inferred as passed. See isolation.log."
+}

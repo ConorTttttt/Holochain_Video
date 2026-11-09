@@ -1,0 +1,164 @@
+
+> holochain-video@0.6.0 test:catalogue
+> node --test tests/catalogue-proposal.test.mjs tests/catalogue-connection.test.mjs tests/catalogue-auth.test.mjs tests/catalogue-contract.test.mjs tests/catalogue-live.test.mjs tests/sprint6-security.test.mjs
+
+TAP version 13
+# Subtest: local app signing grant import validates private key sizes and cell identity
+ok 1 - local app signing grant import validates private key sizes and cell identity
+  ---
+  duration_ms: 2.70698
+  type: 'test'
+  ...
+# Subtest: rejects malformed grants rather than importing arbitrary credentials
+ok 2 - rejects malformed grants rather than importing arbitrary credentials
+  ---
+  duration_ms: 0.538653
+  type: 'test'
+  ...
+# Subtest: Holochain App API tokens remain byte arrays, and manual base64 decodes to the same bytes
+ok 3 - Holochain App API tokens remain byte arrays, and manual base64 decodes to the same bytes
+  ---
+  duration_ms: 1.269011
+  type: 'test'
+  ...
+# Subtest: schema, key, secret and cell failures are reported separately without leaking values
+ok 4 - schema, key, secret and cell failures are reported separately without leaking values
+  ---
+  duration_ms: 1.05839
+  type: 'test'
+  ...
+# Subtest: rejects remote app addresses, invalid ports, wrong hApp role
+ok 5 - rejects remote app addresses, invalid ports, wrong hApp role
+  ---
+  duration_ms: 1.542629
+  type: 'test'
+  ...
+# Subtest: connects using app authentication token and uses agent identity from conductor, not UI input
+ok 6 - connects using app authentication token and uses agent identity from conductor, not UI input
+  ---
+  duration_ms: 1.063727
+  type: 'test'
+  ...
+# Subtest: missing role closes connection and missing token is refused
+ok 7 - missing role closes connection and missing token is refused
+  ---
+  duration_ms: 0.694611
+  type: 'test'
+  ...
+# Subtest: conductor token rejection and unreachable conductor are distinct, non-leaking errors
+ok 8 - conductor token rejection and unreachable conductor are distinct, non-leaking errors
+  ---
+  duration_ms: 0.918052
+  type: 'test'
+  ...
+# Subtest: browser runtime never passes Node ws options as WebSocket subprotocols
+ok 9 - browser runtime never passes Node ws options as WebSocket subprotocols
+  ---
+  duration_ms: 0.289278
+  type: 'test'
+  ...
+# Subtest: connect verifies a signed my_agent_key call matches the authenticated agent
+ok 10 - connect verifies a signed my_agent_key call matches the authenticated agent
+  ---
+  duration_ms: 0.653072
+  type: 'test'
+  ...
+# Subtest: every catalogue failure class has a distinct code and leaks no secret
+ok 11 - every catalogue failure class has a distinct code and leaks no secret
+  ---
+  duration_ms: 0.977965
+  type: 'test'
+  ...
+# Subtest: DNA manifest and role match the Holochain JavaScript client
+ok 12 - DNA manifest and role match the Holochain JavaScript client
+  ---
+  duration_ms: 0.799194
+  type: 'test'
+  ...
+# Subtest: catalogue schema is author-derived; no false publish or rights-verification entry exists
+ok 13 - catalogue schema is author-derived; no false publish or rights-verification entry exists
+  ---
+  duration_ms: 0.26499
+  type: 'test'
+  ...
+# Subtest: production CSP allows WebAssembly only, preserving strict JS script execution and pinned Holochain API
+ok 14 - production CSP allows WebAssembly only, preserving strict JS script execution and pinned Holochain API
+  ---
+  duration_ms: 0.195956
+  type: 'test'
+  ...
+# Subtest: rights review requires immutable DNA author governance and never grants public playback
+ok 15 - rights review requires immutable DNA author governance and never grants public playback
+  ---
+  duration_ms: 0.941005
+  type: 'test'
+  ...
+# Subtest: real auth file imports, connects and signs a zome call
+ok 16 - real auth file imports, connects and signs a zome call # SKIP
+  ---
+  duration_ms: 0.56199
+  type: 'test'
+  ...
+# Subtest: creates a minimal signed-zome request without file paths, upload IDs or publisher impersonation
+ok 17 - creates a minimal signed-zome request without file paths, upload IDs or publisher impersonation
+  ---
+  duration_ms: 1.688871
+  type: 'test'
+  ...
+# Subtest: rejects unquarantined, already published or unreviewed-intent corruption
+ok 18 - rejects unquarantined, already published or unreviewed-intent corruption
+  ---
+  duration_ms: 0.711301
+  type: 'test'
+  ...
+# Subtest: does not allow invalid paid export rights or missing rights basis
+ok 19 - does not allow invalid paid export rights or missing rights basis
+  ---
+  duration_ms: 0.293907
+  type: 'test'
+  ...
+# Subtest: rejects overly detailed/private synopsis fields
+ok 20 - rejects overly detailed/private synopsis fields
+  ---
+  duration_ms: 0.950149
+  type: 'test'
+  ...
+# Subtest: admin origin hardener preserves all other sandbox settings and fails closed
+ok 21 - admin origin hardener preserves all other sandbox settings and fails closed
+  ---
+  duration_ms: 15.181573
+  type: 'test'
+  ...
+# Subtest: Holochain 0.7.0 grant audit matches actual desensitized CapAccessInfo, not grant input shape
+ok 22 - Holochain 0.7.0 grant audit matches actual desensitized CapAccessInfo, not grant input shape
+  ---
+  duration_ms: 1.928372
+  type: 'test'
+  ...
+# Subtest: upload audit identifies only hash-matching Nov 8 synthetic fixtures without touching files
+ok 23 - upload audit identifies only hash-matching Nov 8 synthetic fixtures without touching files
+  ---
+  duration_ms: 105.479049
+  type: 'test'
+  ...
+# Subtest: two-agent destructive test script refuses use without explicit offline guard
+ok 24 - two-agent destructive test script refuses use without explicit offline guard
+  ---
+  duration_ms: 176.887623
+  type: 'test'
+  ...
+# Subtest: two-agent harness requires explicit disconnected localhost bootstrap and relay
+ok 25 - two-agent harness requires explicit disconnected localhost bootstrap and relay
+  ---
+  duration_ms: 0.888853
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 539.249731
