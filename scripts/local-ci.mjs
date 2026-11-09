@@ -6,10 +6,13 @@ import { homedir, tmpdir, platform, release, arch } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
+import { historicalSource, acceptanceSandboxArgs } from './catalogue-acceptance/isolation.mjs';
 import { parseCounts, assess, markdown } from './local-ci/report.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const internal = process.argv[2] === '--isolated-worker';
+const acceptance = process.argv.includes('--catalogue-acceptance');
+const reportDirectory = acceptance ? 'holochain-acceptance' : 'local-ci';
 const quick = process.argv.includes('--quick');
 const digest = data => createHash('sha256').update(data).digest('hex');
 const capture = (cmd, args, cwd = root) => {
@@ -19,18 +22,19 @@ const capture = (cmd, args, cwd = root) => {
 };
 
 async function parent() {
-  if (process.argv.slice(2).some(arg => arg !== '--quick')) throw new Error('Usage: npm run ci:local [-- --quick]');
+  if (process.argv.slice(2).some(arg => !['--quick','--catalogue-acceptance'].includes(arg))) throw new Error('Usage: npm run ci:local [-- --quick]');
   const startedAt = new Date().toISOString();
   const runId = startedAt.replace(/[:.]/g, '-') + '-' + process.pid;
-  const output = join(root, 'test-results/local-ci', runId);
+  const output = join(root, 'test-results', reportDirectory, runId);
   mkdirSync(output, { recursive: true, mode: 0o700 });
-  const report = { schema: 'holochain-video.local-ci.v1', runId, mode: quick ? 'quick' : 'full',
+  const report = { schema: 'holochain-video.local-ci.v1', runId, mode: acceptance ? 'holochain-acceptance' : quick ? 'quick' : 'full',
     startedAt, status: 'FAIL', complete: false, os: { platform: platform(), release: release(), arch: arch() },
     versions: { node: process.version }, steps: [], manualExclusions: [
       'Real-conductor catalogue authentication test (tests/catalogue-live.test.mjs)',
       'Real-conductor browser test (tests/e2e/catalogue-live.spec.mjs)',
       'Two-agent DHT, host security mutation and platform acceptance require separate authorization.'
     ] };
+  if(acceptance) report.manualExclusions=[];
   let temp;
   try {
     report.commit = capture('git', ['rev-parse', 'HEAD']);
@@ -55,6 +59,7 @@ async function parent() {
       const to = join(source, path); mkdirSync(dirname(to), { recursive:true }); cpSync(from,to);
     }
     report.sourceSha256 = sourceHash.digest('hex');
+    if(acceptance) historicalSource(root,source);
     const home = join(temp,'home'), cargo = join(temp,'cargo'), npm = join(temp,'npm');
     for (const p of [home,cargo,npm,join(temp,'tmp')]) mkdirSync(p,{recursive:true,mode:0o700});
     // Cache data only; never inherit ~/.cargo/config.toml or credentials.toml,
@@ -71,11 +76,12 @@ async function parent() {
       PLAYWRIGHT_BROWSERS_PATH:browsers, HOLO_VIDEO_UPLOAD_HOME:join(temp,'uploads'),
       LOCAL_CI_REPORT:join(temp,'report.json'), LOCAL_CI_PARENT_NET:capture('readlink',['/proc/self/ns/net']) };
     writeFileSync(env.LOCAL_CI_REPORT, JSON.stringify(report));
-    const args = ['--user','--map-root-user','--net','--pid','--fork','--kill-child=KILL',
+    let args = ['--user','--map-root-user','--net','--pid','--fork','--kill-child=KILL',
       process.execPath,join(source,'scripts/local-ci.mjs'),'--isolated-worker',...(quick?['--quick']:[])];
+    if(acceptance) args=acceptanceSandboxArgs({temp,source,env,registry,npmCache:cache});
     console.log(`Local CI ${report.mode}: ${report.commit.slice(0,12)}\nReport: ${output}`);
     const code = await new Promise(resolveExit => {
-      const child = spawn('unshare',args,{cwd:source,env,stdio:['ignore','pipe','pipe']});
+      const child = spawn(acceptance?'bwrap':'unshare',args,{cwd:source,env,stdio:['ignore','pipe','pipe']});
       const onSignal = () => child.kill('SIGTERM');
       process.once('SIGINT',onSignal); process.once('SIGTERM',onSignal);
       // Namespace setup diagnostics only; worker logs contain synthetic tests.
@@ -106,7 +112,7 @@ async function parent() {
     report.finishedAt ||= new Date().toISOString();
     writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600});
     writeFileSync(join(output,'summary.md'),markdown(report),{mode:0o600});
-    writeFileSync(join(root,'test-results/local-ci/latest.json'),JSON.stringify({runId,status:report.status,report:`${runId}/report.json`,summary:`${runId}/summary.md`},null,2)+'\n');
+    writeFileSync(join(root,'test-results',reportDirectory,'latest.json'),JSON.stringify({runId,status:report.status,report:`${runId}/report.json`,summary:`${runId}/summary.md`},null,2)+'\n');
     if (temp) rmSync(temp,{recursive:true,force:true});
   }
   console.log(`${report.status}: ${output}/summary.md`);
@@ -141,16 +147,16 @@ async function worker() {
     const net=capture('readlink',['/proc/self/ns/net']);
     if(process.pid!==1) throw new Error('Worker must be PID 1 in a new PID namespace');
     if(net===process.env.LOCAL_CI_PARENT_NET) throw new Error('Network namespace was not isolated');
-    capture('ip',['link','set','lo','up']);
+    if(!acceptance) capture('ip',['link','set','lo','up']);
     const links=JSON.parse(capture('ip',['-j','link','show']));
-    if(links.length!==1 || links[0].ifname!=='lo' || capture('ip',['route','show'])!=='' || capture('ip',['-6','route','show','default'])!=='') throw new Error('Unexpected network interface or external route');
+    if(links.length!==1 || links[0].ifname!=='lo' || !links[0].flags.includes('UP') || capture('ip',['route','show'])!=='' || capture('ip',['-6','route','show','default'])!=='') throw new Error('Unexpected network interface or external route');
     if(process.env.CATALOGUE_LIVE_AUTH || process.env.CATALOGUE_LIVE_SUBMIT || process.env.NODE_OPTIONS) throw new Error('Unsafe inherited environment');
     const ports=[5173,4785,4480,65000,65001];
     for(const port of ports) await new Promise((ok,fail)=>{
       const server=createServer();server.once('error',fail);
       server.listen(port,'127.0.0.1',()=>server.close(ok));
     });
-    report.isolation={hostServicePortsAvailable:ports,type:'unprivileged-user-network-pid-namespace',network:net,interfaces:['lo'],externalRoutes:0,temporaryHome:true,trackedSourceSnapshot:true};save();
+    report.isolation={filesystem:acceptance?'minimal-bubblewrap-root-tools-and-temp-only':'trusted-source-temporary-home',hostServicePortsAvailable:ports,type:'unprivileged-user-network-pid-namespace',network:net,interfaces:['lo'],externalRoutes:0,temporaryHome:true,trackedSourceSnapshot:true};save();
     report.versions.npm=capture('npm',['--version']);
     report.versions.rust=capture('rustc',['--version']);
     report.versions.cargo=capture('cargo',['--version']);
@@ -158,7 +164,7 @@ async function worker() {
     report.versions.ffmpeg=capture('ffmpeg',['-version']).split('\n')[0];
     report.versions.ffprobe=capture('ffprobe',['-version']).split('\n')[0];save();
     const npm = async (name,kind='node',skips=0) => execute(name.replaceAll(':','-'),'npm',['run',name],kind,skips);
-    const checks = [
+    let checks = [
       ()=>execute('dependencies','npm',['ci','--offline','--ignore-scripts','--no-audit','--no-fund']),
       ()=>npm('test:local-ci','node'),
       ()=>npm('test','node'),
@@ -176,6 +182,10 @@ async function worker() {
       ()=>execute('wasm-build','cargo',['build','--locked','--offline','--manifest-path','dna/video_catalogue/Cargo.toml','--release','--target','wasm32-unknown-unknown'],'command',0,
         {RUSTFLAGS:'--cfg getrandom_backend="unsupported" -C link-arg=--allow-undefined'})
     );
+    if(acceptance) checks=[
+      ()=>execute('dependencies','npm',['ci','--offline','--ignore-scripts','--no-audit','--no-fund']),
+      ()=>execute('real-holochain-authority',process.execPath,['scripts/catalogue-acceptance/run.mjs'],'node')
+    ];
     report.expectedSteps=checks.length;save();
     // Run every independent required check even when an earlier one fails.
     for(const check of checks) await check();

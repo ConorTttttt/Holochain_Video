@@ -1,0 +1,15 @@
+[package]
+name = "catalogue_authority_probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+hdk = "=0.7.0"
+serde = { version = "1", features = ["derive"] }
+video_catalogue_integrity = { path = "../../dna/video_catalogue/integrity" }
+[profile.release]
+opt-level = "z"
+lto = true

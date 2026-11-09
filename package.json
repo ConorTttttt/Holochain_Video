@@ -40,7 +40,8 @@
     "test:viewer": "node --test tests/viewer-catalogue.test.mjs",
     "ci:local": "node scripts/local-ci.mjs",
     "ci:local:quick": "node scripts/local-ci.mjs --quick",
-    "test:local-ci": "node --test tests/local-ci.test.mjs"
+    "test:local-ci": "node --test tests/local-ci.test.mjs",
+    "catalogue:acceptance:isolated": "node scripts/local-ci.mjs --catalogue-acceptance"
   },
   "dependencies": {
     "@videojs/react": "10.3.0",
