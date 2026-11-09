@@ -1,5 +1,6 @@
 // Starts the local-only ingest service and Vite together. Never exposes either
 // process to the LAN. Do not use this as a production upload gateway.
+import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,12 @@ const stop = () => {
   for (const child of children) if (!child.killed && child.exitCode === null) child.kill('SIGTERM');
 };
 for (const signal of ['SIGINT','SIGTERM']) process.on(signal, () => { stop(); process.exit(0); });
+// Refuse any existing listener before starting the service or sending requests.
+await new Promise((resolve, reject) => {
+  const probe = createServer();
+  probe.once('error', () => reject(new Error('Port 4785 is occupied; refusing to use an existing ingest service.')));
+  probe.listen(4785, '127.0.0.1', () => probe.close(resolve));
+});
 const service = launch([join(root,'server/creator-ingest.mjs')]);
 let healthy = false;
 for (let i = 0; i < 75; i++) {

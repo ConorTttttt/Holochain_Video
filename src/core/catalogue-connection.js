@@ -181,7 +181,7 @@ async function safeClose(ws, ms = 2000) {
 }
 
 export function catalogueZomeCall(connection, fn_name, payload) {
-  if (!['my_agent_key','my_video_proposals','submit_video_proposal'].includes(fn_name)) {
+  if (!['my_agent_key','my_video_proposals','submit_video_proposal','get_video_proposal','my_reviewer_authority','submit_rights_review','get_rights_reviews'].includes(fn_name)) {
     throw new Error('Unsupported catalogue zome function');
   }
   return Promise.resolve().then(() => connection.app.callZome({

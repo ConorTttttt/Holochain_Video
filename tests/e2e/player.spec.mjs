@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('loads the shared web app and the native MP4 fixture', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Playback lab' }).click();
   await expect(page.getByRole('heading', { name: /Video playback laboratory/i })).toBeVisible();
   await page.getByRole('button', { name: 'Play demo MP4' }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic MP4 demo' })).toBeVisible();
@@ -16,6 +17,7 @@ test('loads the shared web app and the native MP4 fixture', async ({ page }) => 
 
 test('HLS test manifest loads and renders media metadata', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Playback lab' }).click();
   const response = page.waitForResponse(r => r.url().endsWith('/vod-test/master.m3u8'));
   await page.getByRole('button', { name: 'Play packaged HLS' }).click();
   const result = await response;
@@ -27,6 +29,7 @@ test('HLS test manifest loads and renders media metadata', async ({ page }) => {
 
 test('restores resume position for an opaque demo ID and not a URL', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Playback lab' }).click();
   await page.evaluate(() => {
     localStorage.setItem('holochain-video:resume:v1:demo-mp4', JSON.stringify({
       position: 5, duration: 12, updatedAt: Date.now()
@@ -41,6 +44,7 @@ test('restores resume position for an opaque demo ID and not a URL', async ({ pa
 
 test('actually decodes and advances MP4 and packaged HLS after a seek/source switch', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Playback lab' }).click();
   const video = page.locator('video');
 
   await page.getByRole('button', { name: 'Play demo MP4' }).click();

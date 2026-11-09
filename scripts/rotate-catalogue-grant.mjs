@@ -11,13 +11,10 @@ import { pathToFileURL } from 'node:url';
 import { parseCatalogueAuthFile } from '../src/core/catalogue-auth.js';
 import { connectVideoCatalogue, catalogueZomeCall, closeVideoCatalogue } from '../src/core/catalogue-connection.js';
 
+import { catalogueGrantScope } from './catalogue-grant-scope.mjs';
+
 const APP = 'video_catalogue';
 const ORIGIN = 'http://127.0.0.1:5173';
-const FUNCTIONS = {type:'listed',value:[
-  ['video_catalogue','my_agent_key'],
-  ['video_catalogue','my_video_proposals'],
-  ['video_catalogue','submit_video_proposal']
-]};
 const b64 = x => Buffer.from(x).toString('base64');
 const isSame = (a,b) => a && b && a.length === b.length &&
   timingSafeEqual(Buffer.from(a),Buffer.from(b));
@@ -68,7 +65,7 @@ export function findOldGrant(groups, cellId, oldCredentials) {
   return matches[0];
 }
 
-export async function rotate({ adminPort, input, output, apply=false }) {
+export async function rotate({ adminPort, input, output, apply=false, reviewer=false }) {
   let stage='preflight', admin, conn;
   try {
     if (!Number.isInteger(adminPort) || adminPort<1024 || adminPort>65535) throw new Error('Invalid admin port.');
@@ -122,8 +119,8 @@ export async function rotate({ adminPort, input, output, apply=false }) {
       if (proofConnection) await closeVideoCatalogue(proofConnection).catch(()=>{});
     }
     stage='new signing grant';
-    // A fresh signing key + secret, scoped to the three catalogue functions.
-    await admin.authorizeSigningCredentials(cell,FUNCTIONS);
+    // A fresh signing key + secret, scoped explicitly to the selected catalogue role.
+    await admin.authorizeSigningCredentials(cell,catalogueGrantScope(reviewer));
     const fresh=await getSigningCredentials(cell);
     if (!fresh || isSame(fresh.capSecret,old.credentials.capSecret) ||
         isSame(fresh.signingKey,old.credentials.signingKey)) {
@@ -178,16 +175,16 @@ export async function rotate({ adminPort, input, output, apply=false }) {
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   (async()=>{
     const argv=process.argv.slice(2);
-    const opts={};let apply=false;
+    const opts={};let apply=false, reviewer=false;
     for(let i=0;i<argv.length;i++){
-      const k=argv[i];if(k==='--apply'){apply=true;continue;}
+      const k=argv[i];if(k==='--reviewer'){reviewer=true;continue;}if(k==='--apply'){apply=true;continue;}
       if(!['--admin','--input','--output'].includes(k)||!argv[i+1]||opts[k])
         throw new Error('Usage: npm run catalogue:grant-rotate -- --admin 65000 --input OLD.json --output NEW.json [--apply]');
       opts[k]=argv[++i];
     }
     if(!opts['--admin']||!opts['--input']||!opts['--output']) throw new Error('Supply --admin, --input and --output.');
     const result=await rotate({adminPort:Number(opts['--admin']),input:resolve(opts['--input']),
-      output:resolve(opts['--output']),apply});
+      output:resolve(opts['--output']),apply,reviewer});
     console.log(result.rotated ?
       'ROTATED: new grant and signing key verified; matched old grant revoked and refused.' :
       'AUDIT OK: exactly one active matching grant exists; run with --apply to rotate.');

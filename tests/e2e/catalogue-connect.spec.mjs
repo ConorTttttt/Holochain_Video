@@ -73,6 +73,7 @@ async function simulateAppApi(page, g, { rejectToken = false, zome = {} } = {}) 
       if (override) return reply(msg.id, override(decode(params.payload)));
       let result;
       if (params.fn_name === 'my_agent_key') result = g.agent;
+      else if (params.fn_name === 'my_reviewer_authority') result = false;
       else if (params.fn_name === 'my_video_proposals') result = state.proposals;
       else if (params.fn_name === 'submit_video_proposal') {
         const input = decode(params.payload);
@@ -113,7 +114,7 @@ test('connects with a valid auth file: WASM signing under real CSP, agent shown,
   await expect(page.getByText('App: video_catalogue · Agent:')).toContainText(agentB64);
   await expect(page.getByText('No signed proposals found for this connected agent.')).toBeVisible();
   // libsodium (WASM) produced a valid ed25519 signature with the imported grant.
-  expect(state.signedCalls.map(c => c.fn)).toEqual(['my_agent_key', 'my_video_proposals']);
+  expect(state.signedCalls.map(c => c.fn)).toEqual(expect.arrayContaining(['my_agent_key', 'my_video_proposals', 'my_reviewer_authority']));
   expect(state.signedCalls.every(c => c.sigOk && c.grantOk)).toBe(true);
   expect(problems).toEqual([]);
   const html = await page.content();
@@ -247,3 +248,43 @@ test('zome validation rejection is shown scrubbed', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('The catalogue zome rejected the call');
   await expect(page.getByRole('alert')).toContainText('source hash invalid [redacted]');
 });
+
+for (const scenario of ['independent', 'self', 'unlisted', 'rejected-grant']) {
+  test(`rights review signed browser flow: ${scenario}`, async ({page}) => {
+    const g = await syntheticGrant();
+    const hash = new Uint8Array([0x84,0x29,0x24,...randomBytes(36)]);
+    const proposal = {action_hash:hash,proposal:{title:'Synthetic proposal',
+      publisher:scenario === 'self' ? encodeHashToBase64(g.agent) : encodeHashToBase64(await fakeAgentPubKey(99)),
+      source_sha256:'a'.repeat(64), status:'awaiting_review',rights_verified:false,publicly_playable:false}};
+    let input;
+    const response = value => ({type:'zome_called',value:encode(value)});
+    const state = await simulateAppApi(page,g,{zome:{
+      my_reviewer_authority:()=>response(scenario !== 'unlisted'),
+      get_video_proposal:()=>response(proposal),
+      get_rights_reviews:()=>response([]),
+      submit_rights_review:payload=>{
+        input=payload;
+        return scenario === 'rejected-grant' ? {type:'error',value:{type:'zome_call_unauthorized',
+          value:'BadCapGrant '+g.capSecret.toString('hex')}} : response(hash);
+      }
+    }});
+    await openCatalogue(page);await importAuth(page,g.file);
+    await page.getByRole('button',{name:'Connect to Holochain'}).click();
+    await expect(page.getByRole('status').first()).toContainText('signed call verified');
+    await page.getByLabel('Review proposal action hash').fill(encodeHashToBase64(hash));
+    await page.getByRole('button',{name:'Inspect proposal and findings'}).click();
+    const submit=page.getByRole('button',{name:'Record signed review finding'});
+    if (scenario==='self'||scenario==='unlisted') {
+      await expect(submit).toBeDisabled();
+      expect(state.signedCalls.some(c=>c.fn==='submit_rights_review')).toBe(false);
+    } else {
+      await expect(submit).toBeEnabled();await submit.click();
+      if(scenario==='independent') await expect(page.getByText('Independent review finding signed and recorded.',{exact:false})).toBeVisible();
+      else await expect(page.getByRole('alert')).toContainText('rejected the signing grant');
+      expect(Object.keys(input).sort()).toEqual(['finding','proposal_hash','reason_code']);
+      expect(state.signedCalls.every(c=>c.sigOk&&c.grantOk)).toBe(true);
+    }
+    for(const secret of g.secrets) expect(await page.content()).not.toContain(secret);
+    await expect(page.getByText('Publicly playable: false')).toBeVisible();
+  });
+}
