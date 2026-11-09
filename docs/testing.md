@@ -1,5 +1,7 @@
 # Testing
 
+For isolated, offline execution of the full matrix, run `npm run ci:local`. For development feedback, run `npm run ci:local:quick`. Preparation, reports and acceptance policy: [local CI](release/local-ci.md).
+
 Run from the consolidated checkout with synthetic fixtures. Node tests and Chromium suites never require a real conductor by default.
 
 ```bash
