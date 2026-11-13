@@ -28,7 +28,7 @@
     "dev:ingest": "node scripts/dev-ingest.mjs",
     "test:ingest": "node --test tests/ingest-server.test.mjs",
     "test:upload-ui": "playwright test --config playwright.ingest.config.mjs",
-    "test:catalogue": "node --test tests/catalogue-proposal.test.mjs tests/catalogue-connection.test.mjs tests/catalogue-auth.test.mjs tests/catalogue-contract.test.mjs tests/catalogue-live.test.mjs tests/sprint6-security.test.mjs",
+    "test:catalogue": "node --test tests/catalogue-proposal.test.mjs tests/catalogue-connection.test.mjs tests/catalogue-auth.test.mjs tests/catalogue-contract.test.mjs tests/catalogue-live.test.mjs tests/sprint6-security.test.mjs tests/catalogue-signing-grant.test.mjs",
     "catalogue:setup": "node scripts/setup-catalogue-happ.mjs",
     "catalogue:renew": "node scripts/renew-catalogue-auth.mjs",
     "catalogue:admin-harden": "node scripts/harden-catalogue-sandbox.mjs",

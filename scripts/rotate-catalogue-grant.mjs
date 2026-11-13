@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 // Dev-only, non-destructive-first capability grant rotation for an EXISTING
 // video_catalogue cell. No agent generation, app install or DNA migration.
-// Default is an audit. --apply authorises the new grant and revokes ONLY the
-// grant assigned to the old signing key, checked uniquely by action hash.
-import { AdminWebsocket, CellType, encodeHashToBase64, getSigningCredentials, setSigningCredentials } from '@holochain/client';
+// Default is an audit. --apply authorises a new revocable credential and
+// revokes ONLY the grants assigned to the old signing key, by action hash.
+// Credentials whose grant lists several functions (issued before the 0.7.0
+// revocation fix, see catalogue-signing-grant.mjs) are refused: the 0.7.0
+// conductor cannot revoke them at runtime, so nothing is written.
+import { AdminWebsocket, CellType, encodeHashToBase64, setSigningCredentials } from '@holochain/client';
 import { promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
@@ -12,6 +15,9 @@ import { parseCatalogueAuthFile } from '../src/core/catalogue-auth.js';
 import { connectVideoCatalogue, catalogueZomeCall, closeVideoCatalogue } from '../src/core/catalogue-connection.js';
 
 import { catalogueGrantScope } from './catalogue-grant-scope.mjs';
+import { GrantAuditError, findSignerGrants, assertRuntimeRevocable,
+  authorizeRevocableSigningCredentials, revokeSignerGrants, isCapabilityDenial } from './catalogue-signing-grant.mjs';
+export { GrantAuditError };
 
 const APP = 'video_catalogue';
 const ORIGIN = 'http://127.0.0.1:5173';
@@ -21,13 +27,12 @@ const isSame = (a,b) => a && b && a.length === b.length &&
 const equalCell = (a,b) => Array.isArray(a) && Array.isArray(b) &&
   a.length===2 && b.length===2 && a.every((v,i)=>b64(v)===b64(b[i]));
 
+// Legacy single-grant finder (credentials issued as ONE multi-function grant,
+// before the 0.7.0 revocation fix). Rotation now audits with auditOldSigner.
 // Holochain 0.7's ListCapabilityGrants deliberately returns a DESENSITIZED
 // grant: no cap secret is sent to Admin API clients. Match the existing
 // signing-key assignee instead, and require exactly one active grant for that
 // signer+cell+tag. Never guess an action hash on an ambiguous match.
-export class GrantAuditError extends Error {
-  constructor(code) { super(code); this.name='GrantAuditError'; this.code=code; }
-}
 export function findOldGrant(groups, cellId, oldCredentials) {
   if (!Array.isArray(groups)) throw new GrantAuditError('unexpected_grant_listing');
   const matches=[];
@@ -65,6 +70,14 @@ export function findOldGrant(groups, cellId, oldCredentials) {
   return matches[0];
 }
 
+// Every active grant of the old signer must be one the 0.7.0 conductor can
+// actually revoke at runtime ('all' or exactly one listed function); a grant
+// listing several functions is refused before anything is written.
+export function auditOldSigner(groups, cellId, oldCredentials) {
+  const { active } = findSignerGrants(groups, cellId, oldCredentials.signingKey);
+  return { active: assertRuntimeRevocable(active) };
+}
+
 export async function rotate({ adminPort, input, output, apply=false, reviewer=false }) {
   let stage='preflight', admin, conn;
   try {
@@ -94,13 +107,12 @@ export async function rotate({ adminPort, input, output, apply=false, reviewer=f
       throw new Error('Auth file belongs to a different installed cell.');
     }
     stage='capability grant audit';
-    // Holochain 0.7.0 has an include_revoked:false listing bug; include all
-    // entries and filter revoked_at locally. Never match by cap secret: absent.
-    const oldGrant=findOldGrant(
-      await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:true}),
-      cell, old.credentials
-    );
-    if (!apply) return {audited:true,rotated:false,agent:old.cellId[1]};
+    // Holochain 0.7.0's include_revoked:false listing returns no grants at
+    // all; include everything and filter revoked_at locally. Never match by
+    // cap secret: it is absent from the desensitised listing.
+    const listGrants=()=>admin.listCapabilityGrants({installed_app_id:APP,include_revoked:true});
+    const oldSigner=auditOldSigner(await listGrants(), cell, old.credentials);
+    if (!apply) return {audited:true,rotated:false,agent:old.cellId[1],grants:oldSigner.active.length};
     // The listing is intentionally secret-free. Before altering any grant,
     // prove these private credentials can still authorise a read-only signed
     // call for this SAME cell. Combined with the unique assignee match this
@@ -120,8 +132,7 @@ export async function rotate({ adminPort, input, output, apply=false, reviewer=f
     }
     stage='new signing grant';
     // A fresh signing key + secret, scoped explicitly to the selected catalogue role.
-    await admin.authorizeSigningCredentials(cell,catalogueGrantScope(reviewer));
-    const fresh=await getSigningCredentials(cell);
+    const { credentials: fresh }=await authorizeRevocableSigningCredentials(admin,cell,catalogueGrantScope(reviewer));
     if (!fresh || isSame(fresh.capSecret,old.credentials.capSecret) ||
         isSame(fresh.signingKey,old.credentials.signingKey)) {
       throw new Error('Fresh grant must have a distinct signer and secret.');
@@ -141,27 +152,27 @@ export async function rotate({ adminPort, input, output, apply=false, reviewer=f
     conn=await connectVideoCatalogue({port:old.port,token:newBundle.token,authBundle:newBundle});
     await catalogueZomeCall(conn,'my_video_proposals',null);
     stage='revoke matched old grant';
-    await admin.revokeZomeCallCapability({cell_id:cell,action_hash:oldGrant.action_hash});
-    const after=await admin.listCapabilityGrants({installed_app_id:APP,include_revoked:true});
-    if (after.some(([id,grants])=>equalCell(id,cell) && grants.some(
-      x=>x.revoked_at == null && isSame(x.action_hash,oldGrant.action_hash)))) {
-      throw new Error('Old grant still active after revocation.');
-    }
+    await revokeSignerGrants(admin,cell,oldSigner.active,listGrants);
     stage='verify old credentials fail';
+    // Only the conductor's BadCapGrant refusal proves revocation; transport
+    // errors, timeouts or other refusals must not be mistaken for it.
     let oldRejected=false;
     try {
       setSigningCredentials(cell,old.credentials);
-      await catalogueZomeCall(conn,'my_agent_key',null);
-    } catch { oldRejected=true; }
+      await conn.app.callZome({cell_id:cell,zome_name:'video_catalogue',fn_name:'my_agent_key',
+        provenance:conn.agent,payload:null},30000);
+    } catch(error) { oldRejected=isCapabilityDenial(error); }
     finally { setSigningCredentials(cell,newBundle.credentials); }
-    if (!oldRejected) throw new Error('Old signing credentials unexpectedly still work.');
+    if (!oldRejected) throw new Error('Old signing credentials were not refused with a capability denial.');
     stage='verify replacement still works';
     await catalogueZomeCall(conn,'my_agent_key',null);
     return {audited:true,rotated:true,agent:old.cellId[1],output};
   } catch(error) {
     // Do not print e.message: real conductor errors can contain the cap secret.
     if (error instanceof GrantAuditError) {
-      throw new Error('Rotation audit: '+error.code+'. No credentials displayed.');
+      throw new Error('Rotation audit: '+error.code+'. No credentials displayed.'+
+        (error.code==='legacy_multi_function_grant_not_revocable' ?
+          ' This credential was issued as one multi-function grant, which the Holochain 0.7.0 admin revocation cannot disable at runtime; nothing was changed. See docs/release/rc-sprint1-holochain-acceptance.md.' : ''));
     }
     throw new Error('Rotation stopped during '+stage+'. No secret values printed. '+
       (stage==='preflight' ? 'Check arguments/private file permissions.' :
@@ -187,7 +198,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
       output:resolve(opts['--output']),apply,reviewer});
     console.log(result.rotated ?
       'ROTATED: new grant and signing key verified; matched old grant revoked and refused.' :
-      'AUDIT OK: exactly one active matching grant exists; run with --apply to rotate.');
+      'AUDIT OK: '+result.grants+' active grant(s) of this signer, each revocable on Holochain 0.7.0; run with --apply to rotate.');
     console.log('Agent identity preserved.');
     if(result.rotated) console.log('New private auth file (0600):',result.output);
   })().catch(e=>{console.error(e.message);process.exitCode=1;});

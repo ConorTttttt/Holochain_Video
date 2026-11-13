@@ -3,11 +3,11 @@
 // cell-scoped signing grant. The resulting file contains sensitive credentials:
 // it is mode 0600, gitignored, and must be DELETED after local testing.
 // This is NOT a production identity/security provisioning service.
-import { AdminWebsocket, CellType, encodeHashToBase64, decodeHashFromBase64,
-  getSigningCredentials } from '@holochain/client';
+import { AdminWebsocket, CellType, encodeHashToBase64, decodeHashFromBase64 } from '@holochain/client';
 import { promises as fs } from 'node:fs';
 import { resolve } from 'node:path';
 import { catalogueGrantScope } from './catalogue-grant-scope.mjs';
+import { authorizeRevocableSigningCredentials } from './catalogue-signing-grant.mjs';
 
 function args(argv) {
   const found = {};
@@ -60,8 +60,9 @@ async function main() {
     if(!cell || cell.length!==2) throw Error('Installed hApp did not create a video_catalogue cell');
     // This is a cell-scoped developer grant. Do not copy its secret key to
     // production browsers; production should use a trusted runtime/keystore.
-    await admin.authorizeSigningCredentials(cell, catalogueGrantScope(settings.reviewer));
-    const credentials=await getSigningCredentials(cell);
+    // One single-function grant per permitted function so that a later
+    // rotation can actually revoke it on Holochain 0.7.0.
+    const { credentials }=await authorizeRevocableSigningCredentials(admin, cell, catalogueGrantScope(settings.reviewer));
     if(!credentials) throw Error('Admin signing grant was not available in the local client');
     await admin.attachAppInterface({
       port:settings.app,
