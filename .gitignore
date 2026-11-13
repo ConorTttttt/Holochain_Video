@@ -20,3 +20,5 @@ test-results/
 playwright-report/
 
 tests/authority-probe/target/
+tests/revocation-repro/dna/target/
+tests/revocation-repro/hashset-proof/target/

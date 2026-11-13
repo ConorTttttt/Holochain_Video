@@ -1,0 +1,10 @@
+[package]
+name = "cap_repro"
+version = "0.1.0"
+edition.workspace = true
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+hdk = { workspace = true }
+serde = { workspace = true }
+cap_repro_integrity = { path = "../integrity" }

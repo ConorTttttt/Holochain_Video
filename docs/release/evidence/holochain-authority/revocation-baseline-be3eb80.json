@@ -1,0 +1,235 @@
+{
+  "schema": "holochain-video.revocation-baseline.v1",
+  "note": "Unmodified PR #33 head re-run in a fresh disposable cloud container before any change. Reproduces the reported failure.",
+  "commit": "be3eb80498642d456c3192b5d00ec3891a370d03",
+  "dirty": false,
+  "ciLocal": {
+    "status": "PASS",
+    "commit": "be3eb80498642d456c3192b5d00ec3891a370d03",
+    "dirty": false,
+    "steps": [
+      {
+        "id": "dependencies",
+        "status": "PASS",
+        "counts": null
+      },
+      {
+        "id": "demo-vod",
+        "status": "PASS",
+        "counts": null
+      },
+      {
+        "id": "test-fixtures",
+        "status": "PASS",
+        "counts": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test-vod",
+        "status": "PASS",
+        "counts": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test-creator",
+        "status": "PASS",
+        "counts": {
+          "total": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test-ingest",
+        "status": "PASS",
+        "counts": {
+          "total": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test-local-ci",
+        "status": "PASS",
+        "counts": {
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test",
+        "status": "PASS",
+        "counts": {
+          "total": 95,
+          "passed": 95,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test-catalogue",
+        "status": "PASS",
+        "counts": {
+          "total": 27,
+          "passed": 26,
+          "failed": 0,
+          "skipped": 1,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test-review",
+        "status": "PASS",
+        "counts": {
+          "total": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "test-viewer",
+        "status": "PASS",
+        "counts": {
+          "total": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      },
+      {
+        "id": "build",
+        "status": "PASS",
+        "counts": null
+      },
+      {
+        "id": "test-browser",
+        "status": "PASS",
+        "counts": {
+          "passed": 31,
+          "failed": 0,
+          "skipped": 1
+        }
+      },
+      {
+        "id": "test-live-ui",
+        "status": "PASS",
+        "counts": {
+          "passed": 11,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "id": "test-upload-ui",
+        "status": "PASS",
+        "counts": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "id": "rust-test",
+        "status": "PASS",
+        "counts": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "id": "wasm-build",
+        "status": "PASS",
+        "counts": null
+      }
+    ]
+  },
+  "acceptance": {
+    "status": "FAIL",
+    "cases": 54,
+    "passed": 53,
+    "failed": [
+      "revoked-disposable-grant-denied"
+    ],
+    "skipped": [],
+    "revocation": {
+      "acceptedBeforeIntegration": 57,
+      "elapsedMs": 15200,
+      "denied": false,
+      "lifecycleCounts": {
+        "validation_limbo": 0,
+        "integration_limbo": 0,
+        "integrated": 77
+      },
+      "sourceDeleteActions": 1,
+      "oldGrantStillListedActive": false
+    },
+    "error": {
+      "stage": "revoked-disposable-grant-denied",
+      "diagnostic": "case_failed:revoked-disposable-grant-denied",
+      "code": "acceptance_failed"
+    },
+    "versions": {
+      "node": "v22.23.4",
+      "npm": "10.9.9",
+      "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+      "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+      "rustTargets": [
+        "wasm32-unknown-unknown",
+        "x86_64-unknown-linux-gnu"
+      ],
+      "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers"
+    },
+    "isolation": {
+      "namespaceCapabilities": [
+        "NET_BIND_SERVICE"
+      ],
+      "filesystem": "minimal-mount-namespace-root-tools-and-temp-only",
+      "hostServicePortsAvailable": [
+        5173,
+        4785,
+        4480,
+        65000,
+        65001
+      ],
+      "type": "unprivileged-user-network-pid-namespace",
+      "network": "net:[4026532267]",
+      "interfaces": [
+        "lo"
+      ],
+      "externalRoutes": 0,
+      "temporaryHome": true,
+      "trackedSourceSnapshot": true
+    }
+  },
+  "dna": {
+    "sprint6Revision": "a018f085c3f3db48faf07c3fb53f85a523d27b3f",
+    "sprint6": "uhC0k6Y3PqziJGavbJdKyf5LjNcT-sU1hd9sp63PorNeF34w12xS5",
+    "empty": "uhC0kPfw2RDeyxqxyr-5Gu0oaQCEE-Mb_eWkS7sKJot6TRWcXmRWk",
+    "productionIntegrityWasmSha256": "ba7c29cf65b450b333d93251a8e94c33a031fa052171f675347c0f6116737368",
+    "probePreservesProductionDnaHash": true,
+    "configured": "uhC0kCEdki8w6-9OAyy53tUqA-o2zNK4139NoMucdcqMcx7NY5HES"
+  }
+}

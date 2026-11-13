@@ -1,10 +1,10 @@
 {
   "schema": "holochain-video.authority-acceptance.v1",
-  "commit": "f08712d80969eb9e4e16a604da18a00203529ccf",
+  "commit": "288e74730687ab19cee3574ba2f7e254ca123a43",
   "dirty": false,
-  "sourceSha256": "c720c050b704ee78cf421530152e25dbf45d8c7f1d00107ee4e5257d2abd8a76",
-  "startedAt": "2026-11-09T19:41:23.414Z",
-  "status": "FAIL",
+  "sourceSha256": "5478474a014ff57342dd35c9b16f6df5211aaec7f6a013992d3be9e16de670d2",
+  "startedAt": "2026-11-13T17:10:04.277Z",
+  "status": "PASS",
   "isolation": {
     "namespaceCapabilities": [
       "NET_BIND_SERVICE"
@@ -18,7 +18,7 @@
       65001
     ],
     "type": "unprivileged-user-network-pid-namespace",
-    "network": "net:[4026533693]",
+    "network": "net:[4026532267]",
     "interfaces": [
       "lo"
     ],
@@ -33,35 +33,34 @@
     "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
     "rustTargets": [
       "wasm32-unknown-unknown",
-      "x86_64-pc-windows-gnu",
       "x86_64-unknown-linux-gnu"
     ],
-    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
-    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers",
     "holochain": "holochain 0.7.0",
     "bootstrapRelay": "kitsune2_bootstrap_srv 0.5.1"
   },
   "agents": [
     {
       "name": "Alice",
-      "publicKey": "uhCAkamoW1DeayJN59ptpzvl11EXLCnj3PPUHiwmhc-KphOcaV_sx"
+      "publicKey": "uhCAkdRQZfIPSVOtyox_Mv1bLN9IQAsKBoHF8hdDD7cWASW5M137e"
     },
     {
       "name": "Bob",
-      "publicKey": "uhCAk9gUYhLt0l6wiu-dOUzWK5r4JvhFh2p6YSu-Mt1zqJcQtfwEX"
+      "publicKey": "uhCAkWBF56Z4uOJoVTXTUv8kto3KRtpJy0DYI_bTpH6rmZq2XyK3A"
     },
     {
       "name": "Charlie",
-      "publicKey": "uhCAktmvgeAYn0yP0Wdy3wwNjk0bHeNsX-m6WZmdCog4mRKc02lUJ"
+      "publicKey": "uhCAkI7XAz82YMJW7bkJMrS9ePXPXl7bX_QrcnvOZPosOltXhPJBz"
     }
   ],
   "dna": {
     "sprint6Revision": "a018f085c3f3db48faf07c3fb53f85a523d27b3f",
-    "sprint6": "uhC0kEZsIwZ8DWxGFrm78pxWtwEKCPKAxikX_2G73YpNaFt-9Emji",
+    "sprint6": "uhC0ktOWnJFK3Xnu9nACjZuOacp006tQS3tcCyDWmYoHwLQsfBtFP",
     "empty": "uhC0kPfw2RDeyxqxyr-5Gu0oaQCEE-Mb_eWkS7sKJot6TRWcXmRWk",
     "productionIntegrityWasmSha256": "ba7c29cf65b450b333d93251a8e94c33a031fa052171f675347c0f6116737368",
     "probePreservesProductionDnaHash": true,
-    "configured": "uhC0kY_3wm0RHeN-UJLfmK4tXEvtganjflv4bhsemcKXfz2h22qoY"
+    "configured": "uhC0kxBaOZSSc16HVxGo5OiTgHq7d_42f83IsYDNOyeoOauIfynyn"
   },
   "cases": [
     {
@@ -315,7 +314,27 @@
       "status": "PASS"
     },
     {
+      "id": "revoked-disposable-grant-denied",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "revocation-deletes-name-revoked-grant-entries",
+      "layer": "source-chain",
+      "status": "PASS"
+    },
+    {
+      "id": "revoked-credential-denied-on-new-app-connection",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
       "id": "replacement-disposable-reviewer-grant-valid",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "replacement-reviewer-grant-cannot-call-test-coordinator",
       "layer": "capability",
       "status": "PASS"
     },
@@ -330,11 +349,39 @@
       "status": "PASS"
     },
     {
-      "id": "revoked-disposable-grant-denied",
+      "id": "revoked-credential-denied-after-conductor-restart",
       "layer": "capability",
-      "status": "FAIL",
-      "reason": "assertion_or_operation_failed",
-      "diagnostic": "revoked credential must stop working within 15 seconds"
+      "status": "PASS"
+    },
+    {
+      "id": "replacement-credential-valid-after-conductor-restart",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "replacement-scope-restricted-after-conductor-restart",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "self-review-denied-after-conductor-restart",
+      "layer": "coordinator",
+      "status": "PASS"
+    },
+    {
+      "id": "rotation-tool-refuses-pre-fix-multi-function-credential",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "rotation-tool-rotates-revocable-credential",
+      "layer": "capability",
+      "status": "PASS"
+    },
+    {
+      "id": "holochain-070-revocation-depends-on-deleted-entry-hash",
+      "layer": "characterisation",
+      "status": "PASS"
     }
   ],
   "skipped": [],
@@ -347,7 +394,7 @@
   "conductors": 3,
   "consistency": {
     "stage": "cross-conductor-review-consistency",
-    "attempts": 21,
+    "attempts": 20,
     "lastResultCount": 2
   },
   "grantScopes": {
@@ -368,6 +415,11 @@
       "video_catalogue::submit_rights_review",
       "video_catalogue::submit_video_proposal"
     ],
+    "grantsPerCredential": {
+      "publisher": 6,
+      "reviewer": 7
+    },
+    "functionsPerGrant": 1,
     "testProbeSeparate": true
   },
   "dependencyWriteRetries": {
@@ -375,30 +427,87 @@
     "conflicting-finding": 0
   },
   "syntheticRecords": {
-    "proposal": "uhCkk-Y9bIxMIqghhV0wdHg0sCQM_BTuetjiSbpRThwyaPQ-gn8nd",
+    "proposal": "uhCkkrzartXLh2KnoPhr2ZkfIJ8VQasd6mE2hEAjFTA1Ay6uyXWP6",
     "reviews": [
-      "uhCkknxaOGFafVwA9Ok_t5dI2TNm4rajnbgmFHGXGFKhJNFlK5Rje",
-      "uhCkk0uUNsZuU80md3h2biGnAbDRzsPr7espZdWsSZZ9mKK7whQMu"
+      "uhCkkRHEFZGe6wLPuIaKf69y5ZhvYZ_Wyn9vCdD7eNfIR_Rrl0gxA",
+      "uhCkkX4KYBhJc-TzWGf5iz0OxX-cRY8uTaIqPbNUrLlKq_IfxSn7I"
     ]
   },
   "revocation": {
-    "acceptedBeforeIntegration": 58,
-    "elapsedMs": 15015,
-    "denied": false,
-    "lifecycleCounts": {
-      "validation_limbo": 0,
-      "integration_limbo": 0,
-      "integrated": 77
+    "grantsRevoked": 7,
+    "functionsDeniedSameConnection": 7,
+    "deleteActions": {
+      "grants": 7,
+      "createFound": 7,
+      "singleDelete": 7,
+      "entryAddressMatchesGrant": 7
     },
-    "sourceDeleteActions": 1,
-    "oldGrantStillListedActive": false
+    "functionsDeniedNewConnection": 7,
+    "functionsDeniedAfterRestart": 7
   },
-  "error": {
-    "stage": "revoked-disposable-grant-denied",
-    "diagnostic": "case_failed:revoked-disposable-grant-denied",
-    "code": "acceptance_failed"
+  "conductorStops": [
+    {
+      "index": 1,
+      "graceful": true
+    }
+  ],
+  "conductorRestarts": 1,
+  "rotationTool": {
+    "oldFunctionsDeniedNewConnection": 6
   },
-  "finishedAt": "2026-11-09T19:42:52.231Z",
+  "revocationCharacterisation": [
+    {
+      "shape": "single-function",
+      "functions": 1,
+      "listedRevoked": true,
+      "deleteEntryAddressMatchesGrant": true,
+      "runtime": "denied"
+    },
+    {
+      "shape": "pre-fix-multi-function",
+      "functions": 6,
+      "listedRevoked": true,
+      "deleteEntryAddressMatchesGrant": false,
+      "runtime": "authorized"
+    }
+  ],
+  "peerWarrantObservation": {
+    "heldBy": {
+      "Alice": {
+        "opsScanned": 240,
+        "warrantOps": 2,
+        "warrants": [
+          {
+            "referencesAgents": [
+              "Alice",
+              "Charlie"
+            ],
+            "referencesCapabilityRevocationDeleteBy": [
+              "Charlie"
+            ]
+          },
+          {
+            "referencesAgents": [
+              "Alice",
+              "Charlie"
+            ],
+            "referencesCapabilityRevocationDeleteBy": [
+              "Charlie"
+            ]
+          }
+        ]
+      },
+      "Charlie": {
+        "opsScanned": 184,
+        "warrantOps": 0,
+        "warrants": []
+      }
+    },
+    "capabilityRevocationDeletes": 9,
+    "waitedUpToMs": 45000,
+    "gating": false
+  },
+  "finishedAt": "2026-11-13T17:12:46.118Z",
   "cleanup": {
     "ownedConductorsStopped": true,
     "temporaryEnvironmentRemovedByParent": true

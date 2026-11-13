@@ -1,0 +1,8 @@
+[package]
+name = "hashset_proof"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+holochain_integrity_types = "=0.7.0"
+holochain_serialized_bytes = "0.0.57"
+holo_hash = { version = "=0.7.0", features = ["hashing", "encoding"] }

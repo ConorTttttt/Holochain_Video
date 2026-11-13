@@ -23,7 +23,9 @@ The tool refuses ambiguous sandbox configurations, existing backups and a listen
 
 ## Gate 2: Replace the exposed capability grant for the SAME agent
 
-Rotating only a Holochain App API token is **not** sufficient. The helper below identifies the unique active grant by the existing cell, grant tag and signing-key assignee. Holochain 0.7 deliberately omits capability secrets from Admin grant listings, so a secret comparison is impossible. It also requests revoked grants and filters them locally to work around a 0.7.0 listing bug. It aborts if more than one grant matches. It creates a new signing key + cap secret restricted to the three catalogue functions, writes a **new 0600** JSON file, proves the replacement can make signed calls, revokes the **exact old grant action hash**, and checks that the old grant cannot sign while the new grant still can.
+Rotating only a Holochain App API token is **not** sufficient. The helper identifies every active grant of the existing cell, grant tag and old signing-key assignee. Holochain 0.7 deliberately omits capability secrets from Admin grant listings, so a secret comparison is impossible; it also lists revoked grants and filters them locally because 0.7.0's `include_revoked:false` returns no grants at all.
+
+Holochain 0.7.0's `RevokeZomeCallCapability` only takes effect at runtime for a grant of all functions or of exactly one function: for a grant listing several functions it records a Delete that the zome-call check never matches, so the old signer keeps working (root cause in [rc-sprint1-holochain-acceptance.md](docs/release/rc-sprint1-holochain-acceptance.md)). The helper therefore **refuses, before writing anything,** an old credential issued as one multi-function grant (`legacy_multi_function_grant_not_revocable`). Otherwise it creates a new signing key + cap secret as one single-function grant per function of the selected catalogue role (publisher, or `--reviewer`), writes a **new 0600** JSON file, proves the replacement can make signed calls, revokes **every grant of the old signer by exact action hash**, and requires the old signer to be refused with the conductor's exact `BadCapGrant` response while the new grant still works. Revocation writes Delete actions that the current production integrity rejects, so peers may warrant the agent; see the release blockers in that document before rotating on a shared network.
 
 Keep the conductor on ports 65000/65001 running. Use the original auth file from Sprint 6 (even if its App API token expired).
 
@@ -35,7 +37,7 @@ npm run catalogue:grant-rotate -- \\
   --output .local-catalogue-auth-rotated.json
 ```
 
-The command above is a **dry-run grant audit**. If it finds exactly one active matching old grant, apply:
+The command above is a **dry-run grant audit**. If it reports every active grant of the old signer as revocable, apply:
 
 ```bash
 npm run catalogue:grant-rotate -- \\

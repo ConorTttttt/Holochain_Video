@@ -1,7 +1,7 @@
-# Real Holochain authority acceptance: FAIL
+# Real Holochain authority acceptance: PASS
 
-Commit: f08712d80969eb9e4e16a604da18a00203529ccf · Dirty: false
-Started: 2026-11-09T19:41:23.414Z · Finished: 2026-11-09T19:42:52.231Z
+Commit: 288e74730687ab19cee3574ba2f7e254ca123a43 · Dirty: false
+Started: 2026-11-13T17:10:04.277Z · Finished: 2026-11-13T17:12:46.118Z
 
 | Scenario | Enforcement layer | Result |
 | --- | --- | --- |
@@ -55,11 +55,20 @@ Started: 2026-11-09T19:41:23.414Z · Finished: 2026-11-09T19:42:52.231Z
 | missing-grant-denied | capability | PASS |
 | invalid-grant-denied | capability | PASS |
 | disposable-grant-revocation-acknowledged | capability | PASS |
+| revoked-disposable-grant-denied | capability | PASS |
+| revocation-deletes-name-revoked-grant-entries | source-chain | PASS |
+| revoked-credential-denied-on-new-app-connection | capability | PASS |
 | replacement-disposable-reviewer-grant-valid | capability | PASS |
+| replacement-reviewer-grant-cannot-call-test-coordinator | capability | PASS |
 | rotated-reviewer-scope-still-denies-self-review | coordinator | PASS |
 | findings-never-authorise-publication | peer-read | PASS |
-| revoked-disposable-grant-denied | capability | FAIL |
+| revoked-credential-denied-after-conductor-restart | capability | PASS |
+| replacement-credential-valid-after-conductor-restart | capability | PASS |
+| replacement-scope-restricted-after-conductor-restart | capability | PASS |
+| self-review-denied-after-conductor-restart | coordinator | PASS |
+| rotation-tool-refuses-pre-fix-multi-function-credential | capability | PASS |
+| rotation-tool-rotates-revocable-credential | capability | PASS |
+| holochain-070-revocation-depends-on-deleted-entry-hash | characterisation | PASS |
 
-Failure stage: revoked-disposable-grant-denied (acceptance_failed).
 
 No unexecuted scenario is marked passing. Raw conductor errors, tokens, keys and capability secrets are excluded.

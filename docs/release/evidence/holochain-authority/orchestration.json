@@ -1,13 +1,13 @@
 {
   "schema": "holochain-video.local-ci.v1",
-  "runId": "2026-11-09T19-41-21-096Z-2030232",
+  "runId": "2026-11-13T17-09-58-941Z-11537",
   "mode": "holochain-acceptance",
-  "startedAt": "2026-11-09T19:41:21.096Z",
-  "status": "FAIL",
+  "startedAt": "2026-11-13T17:09:58.941Z",
+  "status": "PASS",
   "complete": true,
   "os": {
     "platform": "linux",
-    "release": "7.0.0-38-generic",
+    "release": "6.18.44-fc-v445",
     "arch": "x64"
   },
   "versions": {
@@ -17,54 +17,53 @@
     "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
     "rustTargets": [
       "wasm32-unknown-unknown",
-      "x86_64-pc-windows-gnu",
       "x86_64-unknown-linux-gnu"
     ],
-    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2+esm5 Copyright (c) 2000-2025 the FFmpeg developers",
-    "ffprobe": "ffprobe version 8.0.1-3ubuntu2+esm5 Copyright (c) 2007-2025 the FFmpeg developers"
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers"
   },
   "steps": [
     {
       "id": "dependencies",
       "command": "npm ci --offline --ignore-scripts --no-audit --no-fund",
       "status": "PASS",
-      "startedAt": "2026-11-09T19:41:21.502Z",
+      "startedAt": "2026-11-13T17:09:59.587Z",
       "expectedSkips": 0,
       "exitCode": 0,
       "timedOut": false,
-      "finishedAt": "2026-11-09T19:41:23.256Z",
+      "finishedAt": "2026-11-13T17:10:04.048Z",
       "log": "logs/dependencies.log",
       "counts": null
     },
     {
       "id": "real-holochain-authority",
-      "command": "/home/sf/.nvm/versions/node/v22.23.4/bin/node scripts/catalogue-acceptance/run.mjs",
-      "status": "FAIL",
-      "startedAt": "2026-11-09T19:41:23.257Z",
+      "command": "/opt/node22/bin/node scripts/catalogue-acceptance/run.mjs",
+      "status": "PASS",
+      "startedAt": "2026-11-13T17:10:04.049Z",
       "expectedSkips": 0,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "finishedAt": "2026-11-09T19:42:55.202Z",
+      "finishedAt": "2026-11-13T17:12:49.126Z",
       "log": "logs/real-holochain-authority.log",
       "counts": {
-        "total": 54,
-        "passed": 53,
-        "failed": 1,
+        "total": 64,
+        "passed": 64,
+        "failed": 0,
         "skipped": 0,
         "cancelled": 0
       }
     }
   ],
   "manualExclusions": [],
-  "commit": "f08712d80969eb9e4e16a604da18a00203529ccf",
-  "branch": "test/rc1-holochain-authority-acceptance",
+  "commit": "288e74730687ab19cee3574ba2f7e254ca123a43",
+  "branch": "claude/holochain-video-revocation-maq48a-work",
   "dirty": false,
   "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "lockfiles": {
     "package-lock.json": "36ddd33bbc48b8e65de648d33ab05c2dfe19f26bf0930ddff938bf40d192ebe3",
     "dna/video_catalogue/Cargo.lock": "919ef67613957b01ecf3e9201b4071f7efc9706d529ab912e7982a04c4aeec8e"
   },
-  "sourceSha256": "c720c050b704ee78cf421530152e25dbf45d8c7f1d00107ee4e5257d2abd8a76",
+  "sourceSha256": "5478474a014ff57342dd35c9b16f6df5211aaec7f6a013992d3be9e16de670d2",
   "isolation": {
     "namespaceCapabilities": [
       "NET_BIND_SERVICE"
@@ -78,7 +77,7 @@
       65001
     ],
     "type": "unprivileged-user-network-pid-namespace",
-    "network": "net:[4026533693]",
+    "network": "net:[4026532267]",
     "interfaces": [
       "lo"
     ],
@@ -87,6 +86,5 @@
     "trackedSourceSnapshot": true
   },
   "expectedSteps": 2,
-  "finishedAt": "2026-11-09T19:42:55.202Z",
-  "error": "Required checks failed: real-holochain-authority"
+  "finishedAt": "2026-11-13T17:12:49.127Z"
 }

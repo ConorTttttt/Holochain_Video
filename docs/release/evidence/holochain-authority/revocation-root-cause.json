@@ -1,0 +1,84 @@
+{
+  "schema": "holochain-video.revocation-root-cause.v1",
+  "conclusion": "Holochain 0.7.0 RevokeZomeCallCapability writes Delete.deletes_entry_address from a re-read, re-serialised grant. GrantedFunctions::Listed is a HashSet, so for 2+ functions the entry hash usually differs from the grant Create. ListCapabilityGrants marks revocation by action hash; zome-call authorisation excludes deleted grants by entry hash and keeps accepting the signer.",
+  "sourceReferences": {
+    "revoke": "holochain-0.7.0 src/conductor/conductor.rs revoke_zome_call_capability (EntryHash::with_data_sync of re-queried entry)",
+    "listing": "holochain-0.7.0 capability_grant_info (revoked_at from Delete.deletes_address; include_revoked:false skips every grant)",
+    "authorisation": "holochain_state-0.7.0 dht_store/reads.rs valid_cap_grants -> entry_updated_or_deleted_by_author(entry_hash)",
+    "index": "holochain_state-0.7.0 dht_store/action_indexes.rs DeletedRecord.deletes_entry_hash from Delete.deletes_entry_address",
+    "type": "holochain_integrity_types-0.7.0 GrantedFunctions::Listed(HashSet<GrantedFunction>)",
+    "hdkDeleteContrast": "holochain-0.7.0 host_fn/delete.rs takes the original action entry hash (not re-hashed)"
+  },
+  "serialisationProof": {
+    "program": "tests/revocation-repro/hashset-proof",
+    "results": [
+      {
+        "functions": "all",
+        "mismatchedDeleteEntryAddress": 0,
+        "trials": 1000
+      },
+      {
+        "functions": 1,
+        "mismatchedDeleteEntryAddress": 0,
+        "trials": 1000
+      },
+      {
+        "functions": 2,
+        "mismatchedDeleteEntryAddress": 455,
+        "trials": 1000
+      },
+      {
+        "functions": 6,
+        "mismatchedDeleteEntryAddress": 988,
+        "trials": 1000
+      },
+      {
+        "functions": 7,
+        "mismatchedDeleteEntryAddress": 995,
+        "trials": 1000
+      }
+    ]
+  },
+  "realConductorReproduction": {
+    "script": "tests/revocation-repro/repro.mjs",
+    "dna": "tests/revocation-repro/dna (disposable, always-valid integrity, seven read-only functions)",
+    "holochain": "holochain 0.7.0",
+    "includeRevokedFalseListingLength": 0,
+    "byShape": {
+      "listed-1": {
+        "revocations": 5,
+        "deleteEntryAddressMatchesGrant": 5,
+        "deniedSameConnection": 5,
+        "deniedNewConnection": 5,
+        "deniedAfterRestart": 5,
+        "listedRevoked": 5
+      },
+      "listed-2": {
+        "revocations": 5,
+        "deleteEntryAddressMatchesGrant": 2,
+        "deniedSameConnection": 2,
+        "deniedNewConnection": 2,
+        "deniedAfterRestart": 2,
+        "listedRevoked": 5
+      },
+      "listed-7": {
+        "revocations": 5,
+        "deleteEntryAddressMatchesGrant": 0,
+        "deniedSameConnection": 0,
+        "deniedNewConnection": 0,
+        "deniedAfterRestart": 0,
+        "listedRevoked": 5
+      },
+      "all": {
+        "revocations": 2,
+        "deleteEntryAddressMatchesGrant": 2,
+        "deniedSameConnection": 2,
+        "deniedNewConnection": 2,
+        "deniedAfterRestart": 2,
+        "listedRevoked": 2
+      }
+    },
+    "runtimeDeniedIffDeleteNamesGrantEntry": true
+  },
+  "whyAMinimalTestPasses": "A capability-only reproduction that grants all functions or one function revokes correctly; only listed grants of two or more functions (Video: 6 publisher / 7 reviewer) are affected."
+}
